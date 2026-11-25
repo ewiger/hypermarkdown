@@ -28,6 +28,7 @@ import {
   type PreviewMode,
   type PreviewSettings,
 } from "../protocol.js";
+import { recordPosted } from "../testHooks.js";
 import type { Vault } from "../vault.js";
 import { DEFAULT_GRAPH_VIEW, buildGraphView } from "./graphView.js";
 import { classifyImageSrc, imagePath, rewriteImages } from "./images.js";
@@ -632,6 +633,7 @@ export class PreviewController implements vscode.Disposable {
   }
 
   private post(message: HostMessage): void {
+    recordPosted(message);
     void this.webview.postMessage(message);
   }
 }

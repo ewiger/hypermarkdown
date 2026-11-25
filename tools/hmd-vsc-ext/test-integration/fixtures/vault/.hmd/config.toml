@@ -1,0 +1,3 @@
+# The vault the integration suite opens.
+#
+# The .hmd/ directory marks the project root, so this folder is a vault.

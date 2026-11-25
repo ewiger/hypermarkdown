@@ -95,13 +95,22 @@ how a change here is checked without an editor.
 ## Test
 
 ```bash
-npm run -w tools/hmd-vsc-ext test    # renderer under jsdom, protocol, panel, CSP
+npm run -w tools/hmd-vsc-ext test               # unit suites: renderer under jsdom, protocol, panel, CSP
+npm run -w tools/hmd-vsc-ext test:integration   # the extension inside a real VS Code
 ```
 
-The unit suites cover the parts that can be exercised without an editor: the
-webview renderer against jsdom, the store-to-webview protocol, panel and pin
-behaviour, and the content security policy. Everything that needs a real VS Code
-window is the integration suite, which is parked — see the bottom of this file.
+The extension is tested in three layers:
+
+1. **Unit suites**, under vitest, for the parts that can be exercised without
+   an editor: the webview renderer against jsdom, the store-to-webview
+   protocol, panel and pin behaviour, the content security policy, the
+   grammars through `vscode-textmate`, and each Doctor check.
+2. **The Extension Host integration suite**, which runs the built extension
+   inside a downloaded VS Code against fixture workspaces. It is described in
+   [the integration suite](#the-integration-suite) below.
+3. **The visual layer**, which is still read by hand: what the preview looks
+   like, the colours of the grammar, the graph. It is
+   [what to exercise by hand](#what-to-exercise-by-hand).
 
 ## Run it — the Extension Development Host
 
@@ -589,27 +598,81 @@ is why `media/logo.svg` still ships.
 ```bash
 npm run typecheck && npm run build
 HMD_REQUIRE_PARITY=1 npm test        # both TypeScript suites
+npm run -w tools/hmd-vsc-ext test:integration   # the extension in a real VS Code
 npm run -w tools/hmd-vsc-ext package       # the VSIX is a CI gate too
 ```
 
 Then walk the manual list above if you touched the preview, the protocol, or the
 panel surface.
 
-## The integration suite is parked
+## The integration suite
 
-Written, compiling, and parked on branch `feat/vsc-ext-1` rather than merged. It
-runs the extension inside a real VS Code via `@vscode/test-cli` and covers what
-unit tests cannot: activation, the language id, diagnostics reaching the Problems
-panel, command registration, and a re-lint of an unsaved buffer.
+`test-integration/` runs the built extension inside a real VS Code, with
+`@vscode/test-electron` and mocha. Run it from the repository root, after
+`npm install`:
 
-It does not run on macOS today, and neither blocker is in this code:
-`@vscode/test-electron` 2.5.2 spawns `Contents/MacOS/Electron`, VS Code 1.132
-ships that binary as `Code`, and symlinking around the rename invalidates the
-`.app` signature so macOS kills the process with `SIGKILL`. Untested next step is
-`@vscode/test-electron` 3.1.0. Neither blocker exists on a Linux runner, so when
-this is unparked it belongs in CI under `xvfb-run`, not on a laptop. The harness
-also downloads ~305 MB (~912 MB unpacked) on first run, which is why it is not
-part of `npm test`.
+```bash
+npm run build                                    # once: the extension bundles the core's dist/
+npm run -w tools/hmd-vsc-ext test:integration    # every suite
+cd tools/hmd-vsc-ext && node test-integration/run.mjs vault   # one suite, without the rebuild
+HMD_VSCODE_VERSION=1.148.0 npm run -w tools/hmd-vsc-ext test:integration   # another VS Code
+```
 
-That branch's own README still names the package `packages/vscode-HyperMarkDown`
-— it predates the `tools/` layout and will need the rename when it is unparked.
+The first run downloads VS Code, about 370 MB, into `tools/hmd-vsc-ext/.vscode-test/`,
+which is gitignored and reused after. That download is why the suite is not part
+of `npm test`. `HMD_VSCODE_VERSION` takes `stable` (the default), `insiders`, or a
+version number. A window opens for each suite and closes when it finishes; leave
+it alone while it runs. CI runs the suite in the `vsc-ext-integration` job of
+`.github/workflows/ci.yml`, under `xvfb-run` on Linux.
+
+**How it is put together.** `test-integration/run.mjs` bundles the suites with
+esbuild into `out/test-integration/`, then starts one VS Code window per suite,
+each on a fresh copy of its fixture in the system's temporary directory, with an
+empty user data directory, installed extensions disabled (the built-in ones still run), and
+`HMD_EXTENSION_TEST=1` in the environment. `suite/index.ts` is the entry VS Code
+calls, and it runs the one suite the launcher named.
+
+| Suite | Fixture | What it checks |
+| --- | --- | --- |
+| `vault` | `fixtures/vault/` | The extension activates on its own because the folder holds a `.hmd` file. Every contributed command is registered. The `hmd`, `hql` and `d2` languages and grammars are contributed, and a `.d2` file opens as `d2`. The preview command opens a webview tab, renders the card, and rewrites `![x](img.png)` to a webview resource URI. **Create Missing Card** on `[[./new]]` writes `new.hmd` beside the card and the `HMD001` diagnostic clears; asked again, it leaves the file untouched. The Doctor writes one row per check into an `hmd-doctor:` document, and passes the vault, the language id and trust |
+| `association` | `fixtures/association/`, whose `.vscode/settings.json` maps `*.hmd` to `markdown` | The card opens as `markdown`. The extension warns once, naming the setting. The preview still opens and renders. The Doctor's language-id row does not pass and names the association. **Open .hmd Files as HyperMarkDown** removes the entry, and the open card becomes `hmd` |
+| `novault` | `fixtures/novault/`, a card with no `.hmd/` above it | The extension activates. The Doctor runs with the card open and with nothing open, and its vault row does not pass |
+| `untrusted` | `fixtures/vault/`, in Restricted Mode | The workspace is untrusted, the extension activates, the preview renders, the Doctor's trust row does not pass, and creating a card is refused with a warning |
+
+**Restricted Mode.** `runTests` in `@vscode/test-electron` always passes
+`--disable-workspace-trust`, so every window it starts is trusted. The launcher
+therefore starts VS Code itself, with the same flags as `runTests`, and leaves
+that one flag out for the `untrusted` suite. The user settings it writes turn
+the trust prompt off, so the window opens in Restricted Mode without waiting for
+a click.
+
+**What the suite cannot see, and how it gets around that.**
+
+- A webview's DOM is out of reach of an extension test. In a window the
+  launcher started, the extension keeps the last messages each preview posted
+  to its webview and returns them from the command
+  `hyperMarkdown._test.postedMessages` (`src/testHooks.ts`). The command is
+  registered only when `HMD_EXTENSION_TEST=1`, and it is not in `package.json`,
+  so it never reaches the Command Palette of an installed extension.
+- Message boxes and the input box are replaced by recorders
+  (`Prompts` in `suite/helpers.ts`). A modal confirmation is answered with its
+  first button, and every other message is dismissed. This works because the
+  test files sit inside the extension's folder, so VS Code hands them the same
+  `vscode` API object as the extension.
+- A `when` clause cannot be evaluated from a test, so the suite checks that the
+  command runs, not that its button is visible.
+- Token scopes are not exposed to an extension. The grammars are tested through
+  `vscode-textmate` in the unit suite, and the suite here checks only that they
+  are contributed and load as JSON.
+
+**What stays manual** is the visual layer: how the preview looks, the colours
+the grammar and the semantic tokens produce in a theme, the graph's legibility,
+scroll sync, and the live feel of editing. That is
+[what to exercise by hand](#what-to-exercise-by-hand).
+
+**Where it has run.** On macOS (Apple silicon) against VS Code 1.148.0, all four
+suites pass. `@vscode/test-electron` 3.1.0 finds the macOS executable, which is
+now `Contents/MacOS/Code`, by itself; the 2.x releases looked for
+`Contents/MacOS/Electron` and could not start current VS Code on macOS. The Linux
+job runs in CI only, and the Windows job has not run yet; both macOS and Windows
+are allowed to fail in CI until each has passed there.
