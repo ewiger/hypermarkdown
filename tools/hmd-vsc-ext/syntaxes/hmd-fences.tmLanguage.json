@@ -7,6 +7,7 @@
     {
       "begin": "(^|\\G)(?=(\\s*)(`{3,}|~{3,})\\s*(?![^\\s`]*[:,{?])((?:[^\\s`#]|#(?![A-Za-z]))+)(?:(#)([A-Za-z][\\w-]*))?(\\s[^`]*)?$)",
       "end": "(?!\\G)",
+      "name": "meta.fence.guard.hmd",
       "patterns": [
         {
           "include": "#fence-hql"

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // @ts-expect-error — a build script in plain JavaScript, with no declarations.
-import { embeddedLanguages, grammar, names, text } from "../syntaxes/fences.mjs";
+import { embeddedLanguages, grammar, GUARD, names, text } from "../syntaxes/fences.mjs";
 
 /**
  * The grammars are data, and no tokenizer runs here. These tests hold the
@@ -17,6 +17,7 @@ function read(relative: string): string {
 }
 
 interface Rule {
+  name?: string;
   begin?: string;
   match?: string;
   end?: string;
@@ -55,15 +56,19 @@ describe("the cell fence grammar", () => {
     expect(read("../syntaxes/hmd-fences.tmLanguage.json")).toBe(text());
   });
 
-  it("is included by the card grammar ahead of the Markdown grammar", () => {
+  it("is injected by the card grammar ahead of the Markdown grammar", () => {
+    // `tokens.test.ts` runs the grammars; this holds the selector that the
+    // fence grammar's guard depends on.
     const card = JSON.parse(read("../syntaxes/hmd.tmLanguage.json")) as {
-      patterns: Rule[];
+      injections: Record<string, Rule>;
     };
-    const order = card.patterns.map((pattern) => pattern.include);
-    expect(order).toContain("source.hmd.fences");
-    expect(order.indexOf("source.hmd.fences")).toBeLessThan(
-      order.indexOf("text.html.markdown"),
+    const [[selector, injection]] = Object.entries(card.injections) as [[string, Rule]];
+    expect(selector).toMatch(/^L:source\.hmd /);
+    expect(selector.split(" ")).toContain(`-${GUARD.replace(/\.hmd$/, "")}`);
+    expect(injection.patterns!.map((pattern) => pattern.include)).toContain(
+      "source.hmd.fences",
     );
+    expect(fences.patterns[0]!.name).toBe(GUARD);
   });
 
   it("says which release of Linguist its language list is", () => {
