@@ -32,6 +32,13 @@ export interface AssociationScopes {
 /** The language id the extension registers for `.hmd` files. */
 export const HMD_LANGUAGE = "hmd";
 
+export const REMOVE_ASSOCIATION = "Remove the Association";
+export const RUN_DOCTOR = "Run Doctor";
+
+/** The command that removes the entries, from the warning or the report. */
+export const REMOVE_ASSOCIATION_COMMAND = "hyperMarkdown.removeAssociation";
+export const DOCTOR_COMMAND = "hyperMarkdown.doctor";
+
 /** The file name every `.hmd` pattern is tried against when no card is open. */
 const SAMPLE = "/card.hmd";
 

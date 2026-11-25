@@ -11,7 +11,10 @@ import * as vscode from "vscode";
 import { SUFFIX } from "@hypermarkdown/core";
 
 import {
+  DOCTOR_COMMAND,
   HMD_LANGUAGE,
+  REMOVE_ASSOCIATION,
+  RUN_DOCTOR,
   describeAssociations,
   findHmdAssociations,
   withoutAssociations,
@@ -19,12 +22,12 @@ import {
   type AssociationScopes,
 } from "./associations.js";
 
-export const REMOVE_ASSOCIATION = "Remove the Association";
-export const RUN_DOCTOR = "Run Doctor";
-
-/** The command that removes the entries, from the warning or the report. */
-export const REMOVE_ASSOCIATION_COMMAND = "hyperMarkdown.removeAssociation";
-export const DOCTOR_COMMAND = "hyperMarkdown.doctor";
+export {
+  DOCTOR_COMMAND,
+  REMOVE_ASSOCIATION,
+  REMOVE_ASSOCIATION_COMMAND,
+  RUN_DOCTOR,
+} from "./associations.js";
 
 type Associations = Record<string, unknown>;
 

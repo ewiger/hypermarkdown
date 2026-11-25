@@ -197,6 +197,17 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "hyperMarkdown.doctor",
+        "title": "Doctor",
+        "category": "HyperMarkDown",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "hyperMarkdown.doctor.copy",
+        "title": "Copy the Doctor's Report",
+        "category": "HyperMarkDown"
+      },
+      {
         "command": "hyperMarkdown.removeAssociation",
         "title": "Open .hmd Files as HyperMarkDown",
         "category": "HyperMarkDown"
@@ -250,6 +261,10 @@
         },
         {
           "command": "hyperMarkdown.removeAssociation",
+          "when": "false"
+        },
+        {
+          "command": "hyperMarkdown.doctor.copy",
           "when": "false"
         },
         {

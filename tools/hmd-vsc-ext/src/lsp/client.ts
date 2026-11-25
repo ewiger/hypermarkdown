@@ -22,7 +22,13 @@ import {
 } from "vscode-languageclient/node";
 
 import { executable } from "../diagram/options.js";
-import { decideStart, locateServer, programName, type Decision } from "./locate.js";
+import {
+  decideStart,
+  locateServer,
+  programName,
+  type Decision,
+  type StartInput,
+} from "./locate.js";
 
 /** Set once the user has been told that no server was found. */
 const TOLD = "hyperMarkdown.languageServer.toldAbsent";
@@ -37,7 +43,8 @@ function isFile(path: string): boolean {
   }
 }
 
-function decide(extensionUri: vscode.Uri): Decision {
+/** What the decision to start the server is made from, as this window has it now. */
+export function startInput(extensionUri: vscode.Uri): StartInput {
   const config = vscode.workspace.getConfiguration("hyperMarkdown");
   const configured = config.get<string>("languageServer.path", "").trim();
   const bundled = vscode.Uri.joinPath(
@@ -46,7 +53,7 @@ function decide(extensionUri: vscode.Uri): Decision {
     "bin",
     programName(process.platform),
   ).fsPath;
-  return decideStart({
+  return {
     enabled: config.get<boolean>("languageServer.enabled", true),
     trusted: vscode.workspace.isTrusted,
     folderSchemes: (vscode.workspace.workspaceFolders ?? []).map((folder) => folder.uri.scheme),
@@ -58,7 +65,20 @@ function decide(extensionUri: vscode.Uri): Decision {
       platform: process.platform,
       isFile,
     }),
-  });
+  };
+}
+
+function decide(extensionUri: vscode.Uri): Decision {
+  return decideStart(startInput(extensionUri));
+}
+
+/** The server as the Doctor reports it. */
+export interface ServerStatus {
+  running: boolean;
+  /** Why the last start failed, or null. */
+  startError: string | null;
+  /** The version the running server reported about itself, or null. */
+  version: string | null;
 }
 
 /**
@@ -86,8 +106,22 @@ export class LanguageServer implements vscode.Disposable {
     this.queue = this.queue.then(() => this.apply()).catch(() => undefined);
   }
 
+  /** Whether the server runs, once any restart in flight has settled. */
+  async status(): Promise<ServerStatus> {
+    await this.queue;
+    const client = this.client;
+    return {
+      running: client !== null && client.isRunning(),
+      startError: this.startError,
+      version: client?.initializeResult?.serverInfo?.version ?? null,
+    };
+  }
+
+  private startError: string | null = null;
+
   private async apply(): Promise<void> {
     await this.stop();
+    this.startError = null;
     const decision = decide(this.context.extensionUri);
     if (!decision.start) {
       if (decision.notify) this.tellOnce(decision.reason);
@@ -117,9 +151,8 @@ export class LanguageServer implements vscode.Disposable {
     } catch (exc) {
       // A program that does not start takes nothing else down with it.
       await client.dispose().catch(() => undefined);
-      this.tellOnce(
-        `${decision.command} did not start: ${exc instanceof Error ? exc.message : String(exc)}`,
-      );
+      this.startError = exc instanceof Error ? exc.message : String(exc);
+      this.tellOnce(`${decision.command} did not start: ${this.startError}`);
     }
   }
 

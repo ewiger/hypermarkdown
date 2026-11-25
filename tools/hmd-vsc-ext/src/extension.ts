@@ -14,6 +14,7 @@ import { createCard } from "./commands/createCard.js";
 import { initializeVault, reportMissingVault } from "./commands/initVault.js";
 import { debounce } from "./debounce.js";
 import { DiagnosticPublisher } from "./diagnostics.js";
+import { registerDoctor } from "./doctor/command.js";
 import {
   LanguageIdWarning,
   REMOVE_ASSOCIATION_COMMAND,
@@ -35,6 +36,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   const diagnostics = new DiagnosticPublisher(catalog);
   context.subscriptions.push(diagnostics);
+
+  // Constructed here so the Doctor can ask it; started last, below.
+  const languageServer = new LanguageServer(context);
+  context.subscriptions.push(languageServer);
+  registerDoctor(context, catalog, languageServer);
 
   const publishHasRoot = (): void => {
     void vscode.commands.executeCommand("setContext", HAS_ROOT, catalog.ready);
@@ -177,8 +183,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   // Last, and never awaited: the language server adds to the editor and
   // nothing above waits on it (HMD-0033).
-  const languageServer = new LanguageServer(context);
-  context.subscriptions.push(languageServer);
   languageServer.restart();
 }
 

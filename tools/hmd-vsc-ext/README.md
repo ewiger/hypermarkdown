@@ -135,6 +135,8 @@ group you are in
 - **HyperMarkDown: Initialize Vault** — choose a directory, from the workspace
 folder down to the open card, and create an empty `.hmd/` in it
 - **HyperMarkDown: Rebuild Index** — drop every vault and re-scan from scratch
+- **HyperMarkDown: Doctor** — check the setup and write a report that you can
+copy into a bug report
 - **HyperMarkDown: Run HQL Cell** — run the cell under the cursor and write its
 output into the card
 - **HyperMarkDown: Run All HQL Cells** — the same, for every cell of the card
@@ -181,6 +183,30 @@ Open as many as you like — each is titled after its card. To hold one on a car
 while you read elsewhere, click the 📌 in its title bar; the breadcrumb shows
 `pinned` while it is held. Tabs come back on their own cards after a window
 reload.
+
+## Troubleshooting
+
+If a `.hmd` file shows no link colours, no hover and no **Run HQL Cell** lens,
+run **HyperMarkDown: Doctor** from the Command Palette. It checks the language
+id of the file, the vault, the vault's configuration, workspace trust, the
+language server, semantic highlighting, `hql` and `d2`, and it writes one line
+for each check. A fix that the extension can apply is a button above its line.
+The report is read-only, so you can copy all of it into a bug report.
+
+The most common cause is a `files.associations` entry in your settings that
+maps `.hmd` files to Markdown:
+
+```json
+"files.associations": {
+    "*.hmd": "markdown"
+}
+```
+
+With that entry, VS Code opens a card with the language id `markdown`, and the
+extension's colours, hover, cell lenses and language server do not apply to it.
+The extension warns you once when this happens. Click **Remove the
+Association**, or delete the entry from your user settings and your workspace
+settings yourself.
 
 ## Known gaps
 
