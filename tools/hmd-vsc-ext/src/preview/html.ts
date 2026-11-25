@@ -1,11 +1,17 @@
 /**
- * The webview shell and its content security policy (HMD-0021 §11).
+ * The webview shell and its content security policy (HMD-0021, the
+ * webview-hardening section).
  *
  * `default-src 'none'` with no `connect-src` means the preview cannot reach the
- * network at all. Everything it renders is already in the message it was sent.
+ * network. Everything it renders is already in the message it was sent. The
+ * one exception is `https:` images, and only when the reader turned the
+ * remote-images setting on in a trusted workspace.
  */
 
 import * as vscode from "vscode";
+
+import type { RemoteImages } from "./images.js";
+import { remoteImages } from "./imagePolicy.js";
 
 export function makeNonce(): string {
   const bytes = new Uint8Array(16);
@@ -20,6 +26,11 @@ export interface ShellOptions {
   katexUri: string;
   cspSource: string;
   nonce: string;
+  /**
+   * Whether `https:` images may load. Only `on` adds `https:` to `img-src`;
+   * `untrusted` is the setting on in an untrusted workspace, which is off.
+   */
+  remoteImages?: RemoteImages;
 }
 
 /**
@@ -30,9 +41,12 @@ export interface ShellOptions {
  * gets caught before a user meets it.
  */
 export function buildShell(options: ShellOptions): string {
+  // `https:` and never `http:` or a bare `*`: an image fetched in clear text
+  // can be swapped on the way, and a wildcard would admit every scheme.
+  const remote = options.remoteImages === "on" ? " https:" : "";
   const csp = [
     "default-src 'none'",
-    `img-src ${options.cspSource} data:`,
+    `img-src ${options.cspSource} data:${remote}`,
     `font-src ${options.cspSource}`,
     `style-src ${options.cspSource} 'unsafe-inline'`,
     `script-src 'nonce-${options.nonce}'`,
@@ -102,5 +116,6 @@ export function shellFor(webview: vscode.Webview, extensionUri: vscode.Uri): str
       .toString(),
     cspSource: webview.cspSource,
     nonce: makeNonce(),
+    remoteImages: remoteImages(),
   });
 }

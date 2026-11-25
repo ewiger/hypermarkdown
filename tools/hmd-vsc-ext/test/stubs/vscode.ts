@@ -158,6 +158,13 @@ export const workspace = {
   onDidChangeTextDocument: (_listener: unknown) => ({ dispose: () => undefined }),
   onDidCloseTextDocument: (_listener: unknown) => ({ dispose: () => undefined }),
   onDidChangeWorkspaceFolders: (_listener: unknown) => ({ dispose: () => undefined }),
+  /** Fire with the sections that changed, as `affectsConfiguration` reads them. */
+  configurationChanged: new EventEmitter<{ affectsConfiguration(section: string): boolean }>(),
+  onDidChangeConfiguration: (
+    listener: (event: { affectsConfiguration(section: string): boolean }) => void,
+  ) => workspace.configurationChanged.event(listener),
+  trustGranted: new EventEmitter<void>(),
+  onDidGrantWorkspaceTrust: (listener: () => void) => workspace.trustGranted.event(listener),
 };
 
 /** Every `createWebviewPanel` call, so a test can assert where a tab landed. */

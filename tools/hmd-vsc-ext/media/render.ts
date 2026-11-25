@@ -14,6 +14,12 @@ import type {
   EmbedBlock,
 } from "@hypermarkdown/core";
 
+import {
+  displayReference,
+  imageProblemText,
+  type ImageProblem,
+} from "../src/preview/images.js";
+
 export interface RenderSettings {
   embeds: "expanded" | "collapsed";
   /**
@@ -69,6 +75,69 @@ export function patchBlocks(
     cursor.remove();
     cursor = next;
   }
+}
+
+/** The HTML each block element was last given, keyed by the element. */
+const applied = new WeakMap<HTMLElement, string>();
+
+/**
+ * Explain every image under `container` that fails to load.
+ *
+ * The host replaces each image it will not show with a placeholder, but an
+ * image can still fail in the webview: a file that is not an image, a web
+ * address that answers with an error, a policy the page was loaded under
+ * before the setting changed. The failed image is swapped for the same
+ * placeholder the host writes, so no failure is left as a bare broken-image
+ * icon. `error` does not bubble, so the listener captures it.
+ */
+export function explainFailedImages(container: HTMLElement): void {
+  container.addEventListener(
+    "error",
+    (event) => {
+      const image = event.target;
+      if (!(image instanceof HTMLImageElement)) return;
+      const src = image.getAttribute("src");
+      if (src === null || src === "") return;
+      // The host keeps the reference as the card wrote it beside the
+      // resource address it rewrote it to.
+      const reference = image.dataset["hmdRef"] ?? src;
+      image.replaceWith(imagePlaceholder(image.alt, reference, { reason: "load-failed" }));
+    },
+    true,
+  );
+}
+
+/**
+ * The placeholder for an image that is not shown, built with DOM calls.
+ *
+ * The same shape as `placeholderHtml` in the host, which writes it into the
+ * block's HTML. This one is for a failure only the webview sees, and is never
+ * built from a string.
+ */
+export function imagePlaceholder(
+  alt: string,
+  reference: string,
+  problem: ImageProblem,
+): HTMLElement {
+  const box = document.createElement("span");
+  box.className = "hmd-image-placeholder";
+  box.dataset["hmdReason"] = problem.reason;
+  box.dataset["hmdSrc"] = reference;
+
+  const label = document.createElement("span");
+  label.className = "hmd-image-placeholder-alt";
+  label.textContent = alt === "" ? "Image" : alt;
+
+  const written = document.createElement("code");
+  written.className = "hmd-image-placeholder-src";
+  written.textContent = displayReference(reference);
+
+  const reason = document.createElement("span");
+  reason.className = "hmd-image-placeholder-reason";
+  reason.textContent = imageProblemText(problem);
+
+  box.append(label, " ", written, " ", reason);
+  return box;
 }
 
 function createBlock(block: Block, settings: RenderSettings): HTMLElement {
@@ -127,8 +196,14 @@ function updateBlock(
     element.className = "hmd-block";
     element.dataset["line"] = String(block.span.line);
     // The only innerHTML in the renderer, and only for content the core
-    // produced with `html: false` (HMD-0021 §5).
-    if (element.innerHTML !== block.html) element.innerHTML = block.html;
+    // produced with `html: false` (HMD-0021, rendering the IR). Compared with
+    // what was last written rather than with the live DOM, because an image
+    // that failed to load has been swapped for its placeholder since, and
+    // writing the block again would only fail it again.
+    if (applied.get(element) !== block.html) {
+      element.innerHTML = block.html;
+      applied.set(element, block.html);
+    }
     return element;
   }
 

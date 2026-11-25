@@ -11,6 +11,10 @@ describe("inbound messages", () => {
   it("accepts the shapes the webview sends", () => {
     expect(parseWebviewMessage({ type: "ready" })).toEqual({ type: "ready" });
     expect(parseWebviewMessage({ type: "initVault" })).toEqual({ type: "initVault" });
+    // It carries no setting name, so whatever else arrives with it is dropped.
+    expect(parseWebviewMessage({ type: "remoteImagesSetting", setting: "x" })).toEqual({
+      type: "remoteImagesSetting",
+    });
     expect(parseWebviewMessage({ type: "scrolled", line: 12 })).toEqual({
       type: "scrolled",
       line: 12,
@@ -92,6 +96,47 @@ describe("content security policy", () => {
   it("forbids everything by default and grants no network access", () => {
     expect(shell).toContain("default-src 'none'");
     expect(shell).not.toContain("connect-src");
+  });
+
+  /** The `img-src` directive of a shell built with these remote-image rules. */
+  function imgSrc(remoteImages?: "on" | "off" | "untrusted"): string {
+    const built = buildShell({
+      scriptUri: "s",
+      styleUri: "c",
+      katexUri: "k",
+      cspSource: "vscode-resource://self",
+      nonce: "n",
+      ...(remoteImages === undefined ? {} : { remoteImages }),
+    });
+    return /img-src ([^;"]*)/.exec(built)?.[1] ?? "";
+  }
+
+  it("loads images only from the extension and data: unless remote images are on", () => {
+    expect(imgSrc()).toBe("vscode-resource://self data:");
+    expect(imgSrc("off")).toBe("vscode-resource://self data:");
+    expect(imgSrc("untrusted")).toBe("vscode-resource://self data:");
+  });
+
+  it("adds https: and nothing else when remote images are on", () => {
+    expect(imgSrc("on")).toBe("vscode-resource://self data: https:");
+  });
+
+  it("never admits http:, a wildcard, or any other directive for remote images", () => {
+    for (const remote of ["on", "off", "untrusted"] as const) {
+      const built = buildShell({
+        scriptUri: "s",
+        styleUri: "c",
+        katexUri: "k",
+        cspSource: "vscode-resource://self",
+        nonce: "n",
+        remoteImages: remote,
+      });
+      const csp = /content="([^"]*)"/.exec(built)?.[1] ?? "";
+      expect(csp, remote).not.toMatch(/http:|\*/);
+      expect(csp, remote).not.toContain("connect-src");
+      // `https:` appears in `img-src` alone.
+      expect(csp.replace(/img-src [^;]*/, ""), remote).not.toContain("https:");
+    }
   });
 
   it("admits script only under the nonce, and stamps every script tag with it", () => {

@@ -59,6 +59,11 @@ Requires VS Code 1.90 or newer.
 - **Embeds render as cards** — labelled with the card and fragment they came
   from, collapsible, and navigating to the embedded card rather than the
   embedding one. An embed flattened into anonymous prose is a defect here.
+- **Images** in the workspace show in the preview, read from the folder of the
+  card that names them. The preview replaces an image that it does not show
+  with the alt text, the reference as the card wrote it, and the reason: no
+  file at that path, a file outside the workspace, an address the preview does
+  not load, or a web image while remote images are off.
 - **Red links** for targets that do not resolve, with a create-the-card action.
 - **A graph of the vault**, drawn in the preview: cards as nodes, link and embed
   edges apart, and clicking one moves the preview to that card. Read it as the
@@ -119,6 +124,7 @@ not written yet.
 | `hyperMarkdown.root` | `""` | An explicit namespace root for the workspace folder, relative to it. Set it to read cards that have no `.hmd/` above them; it also wins over the folder's own `.hmd/config.toml`. Empty means no explicit root. |
 | `hyperMarkdown.preview.scrollSync` | `true` | Keep preview and editor on the same source line. |
 | `hyperMarkdown.preview.embeds` | `expanded` | Whether embed cards start expanded. |
+| `hyperMarkdown.preview.remoteImages` | `false` | Load images from `https:` addresses in the preview. While it is off, the preview makes no network request, and a web image shows its alt text, its address, a link that opens it in the browser, and a link to this setting. The preview never loads an image over `http:`. In an untrusted workspace the preview loads no web images, and the workspace's own settings cannot turn this on. |
 | `hyperMarkdown.diagnostics.scope` | `workspace` | Publish diagnostics for every indexed card — in every vault opened this session — or only for open ones. |
 | `hyperMarkdown.diagram.d2Path` | `""` | A `d2` to draw diagrams with instead of the bundled one. |
 | `hyperMarkdown.languageServer.enabled` | `true` | Start `hmd-lsp` for `.hmd` files. It never starts in an untrusted or a virtual workspace. |
