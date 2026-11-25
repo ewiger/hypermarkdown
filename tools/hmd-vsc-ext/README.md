@@ -131,7 +131,11 @@ not written yet.
 group you are in
 - **HyperMarkDown: Open Preview to the Side** — the same, in the group beside it
 - **HyperMarkDown: Pin Preview to This Card** — stop following the active editor
-- **HyperMarkDown: Create Missing Card** — write the card a red link points at
+- **HyperMarkDown: Create Missing Card** — write the card a red link points at:
+beside the linking card for a bare name, under the root for `/name`, and where
+the path leads for `./name` or `../dir/name`. A target that ends in `/` gets
+that folder's `index.hmd`. A path above the root is refused, and an existing
+file is never overwritten
 - **HyperMarkDown: Initialize Vault** — choose a directory, from the workspace
 folder down to the open card, and create an empty `.hmd/` in it
 - **HyperMarkDown: Rebuild Index** — drop every vault and re-scan from scratch

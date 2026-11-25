@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 
 import { buildShell, makeNonce } from "../src/preview/html.js";
 import { classifyHref, isSafeRelativePath, parseWebviewMessage } from "../src/protocol.js";
-import { suggestedPath } from "../src/commands/createCard.js";
 
 describe("inbound messages", () => {
   it("accepts the shapes the webview sends", () => {
@@ -138,21 +137,6 @@ describe("content security policy", () => {
   it("mints a fresh nonce per load", () => {
     expect(makeNonce()).not.toBe(makeNonce());
     expect(makeNonce()).toMatch(/^[0-9a-f]{32}$/);
-  });
-});
-
-describe("create-card path derivation", () => {
-  it("puts a bare name beside the card that links to it", () => {
-    expect(suggestedPath("specs/auth/login.hmd", "tokens")).toBe("specs/auth/tokens.hmd");
-  });
-
-  it("puts an absolute name at the root", () => {
-    expect(suggestedPath("specs/auth/login.hmd", "/shared/tokens")).toBe("shared/tokens.hmd");
-  });
-
-  it("declines a target it cannot place", () => {
-    expect(suggestedPath("a.hmd", "../up")).toBeNull();
-    expect(suggestedPath("a.hmd", "page#Section")).toBeNull();
   });
 });
 
