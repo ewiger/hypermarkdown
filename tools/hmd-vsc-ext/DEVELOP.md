@@ -143,7 +143,10 @@ In order, against `examples/small`. These are the behaviours no unit test sees:
    inline prose. Clicking the header opens the *embedded* card.
 4. **`glossary/index.hmd` line 11.** `[[idempotency]]` renders red with a dashed
    underline; clicking it offers to create the card where the resolver would next
-   have looked.
+   have looked. Change it to `[[../ops/idempotency]]` and click again: the
+   card must appear at `ops/idempotency.hmd`, the folder created with it,
+   and the link must turn blue. `[[../../idempotency]]` must be refused with a
+   warning that names HMD003.
 5. **The Problems panel.** Exactly one entry, `HMD001` at
    `glossary/index.hmd:11:3`. Cross-check with
    `uv run hmd lint --root examples/small`.
