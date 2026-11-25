@@ -88,6 +88,17 @@
           ".hql"
         ],
         "configuration": "./hql.language-configuration.json"
+      },
+      {
+        "id": "d2",
+        "aliases": [
+          "D2",
+          "d2"
+        ],
+        "extensions": [
+          ".d2"
+        ],
+        "configuration": "./d2.language-configuration.json"
       }
     ],
     "grammars": [
@@ -97,6 +108,7 @@
         "path": "./syntaxes/hmd.tmLanguage.json",
         "embeddedLanguages": {
           "meta.embedded.block.hql": "hql",
+          "meta.embedded.block.d2": "d2",
           "meta.embedded.block.css": "css",
           "meta.embedded.block.html": "html",
           "meta.embedded.block.ini": "ini",
@@ -158,6 +170,11 @@
         "language": "hql",
         "scopeName": "source.hql",
         "path": "./syntaxes/hql.tmLanguage.json"
+      },
+      {
+        "language": "d2",
+        "scopeName": "source.d2",
+        "path": "./syntaxes/d2.tmLanguage.json"
       }
     ],
     "commands": [
@@ -386,6 +403,8 @@
     "jsdom": "^25.0.0",
     "ovsx": "^1.1.1",
     "typescript": "^5.6.0",
-    "vitest": "^2.1.0"
+    "vitest": "^2.1.0",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.3.2"
   }
 }

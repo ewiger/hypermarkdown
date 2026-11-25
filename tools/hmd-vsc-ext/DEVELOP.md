@@ -55,6 +55,32 @@ fails when it is out of date.
 Neither table nor the two scripts ship in the VSIX; the generated grammar
 does.
 
+The built-in table also holds `hql` and `d2`, because the extension carries
+their grammars. `syntaxes/d2.tmLanguage.json` and
+`d2.language-configuration.json` are copies of the files in Terrastruct's
+[D2 extension](https://github.com/terrastruct/d2-vscode), unchanged, under the
+BSD 3-Clause License. `syntaxes/d2.LICENSE.txt` names the upstream commit and
+the checksum of each file, carries the licence, and ships in the VSIX. To move
+to a newer commit, copy both files again and update the notice. `npm test`
+fails when a file no longer matches its checksum.
+
+The extension registers the language `d2`, for `.d2` files, with the same id
+and the same scope, `source.d2`, as the D2 extension. When both are installed,
+VS Code merges the two declarations of the language into one, and the grammar
+registered last serves `source.d2`, with a warning in the developer console.
+Both grammars come from the same upstream file, so a reader sees the same
+colours. A separate id would give `.d2` files two languages to choose from. A
+grammar without a language would leave `.d2` files uncoloured and give the
+body of a `d2` fence no comment toggling.
+
+The D2 grammar includes Terrastruct's own Markdown grammar,
+`text.html.markdown.d2`, for a `|md … |` block. Without the D2 extension that
+include is missing, the editor drops the rule, and the block is coloured as a
+plain block string.
+
+`test/d2.test.ts` tokenizes a `.d2` file and a card with `d2` fences through
+`vscode-textmate` and `vscode-oniguruma`, the tokenizer VS Code uses.
+
 ## Test
 
 ```bash
