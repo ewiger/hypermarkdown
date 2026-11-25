@@ -6,7 +6,8 @@
  * above each line whose fix the extension can apply.
  *
  * It runs in a workspace with no vault and in an untrusted one. It changes
- * nothing on its own: a fix is applied only from its button.
+ * nothing on its own: a fix is applied only from its button. In an untrusted
+ * workspace it runs no program: the rows that would are Skipped.
  */
 
 import { existsSync } from "node:fs";
@@ -20,6 +21,7 @@ import { startInput, type LanguageServer } from "../lsp/client.js";
 import { explainUnclaimed, inspectConfig, nearestMarker } from "../workspaceHost.js";
 import { DOCTOR_COMMAND, findHmdAssociations } from "./associations.js";
 import {
+  checkCrashed,
   checkConfig,
   checkLanguageId,
   checkLanguageServer,
@@ -33,7 +35,7 @@ import {
   type VaultCheckFacts,
 } from "./checks.js";
 import { inspectAssociations, isCardFile } from "./languageId.js";
-import { probeProgram, runOnDisk } from "./probe.js";
+import { probeProgram, runOnDisk, serverVersion, trustedRunner } from "./probe.js";
 import { formatReport, type Report } from "./report.js";
 
 /** The scheme of the report document. A document under it cannot be edited. */
@@ -131,18 +133,16 @@ async function gather(
   const card = activeCard();
   const extensionUri = context.extensionUri;
   const trusted = vscode.workspace.isTrusted;
+  // The trust is asked again at each run, so a program is never run once the
+  // workspace is untrusted, whatever a check passes in.
+  const run = trustedRunner(() => vscode.workspace.isTrusted, runOnDisk);
 
   // Each fact is gathered on its own, so one that throws costs one row.
-  const safely = async (check: string, run: () => Promise<CheckResult>): Promise<CheckResult> => {
+  const safely = async (check: string, gatherOne: () => Promise<CheckResult>): Promise<CheckResult> => {
     try {
-      return await run();
+      return await gatherOne();
     } catch (exc) {
-      return {
-        check,
-        outcome: "fail",
-        detail: `The check itself failed: ${exc instanceof Error ? exc.message : String(exc)}`,
-        fix: null,
-      };
+      return checkCrashed(check, exc, { label: "Run Doctor Again", command: DOCTOR_COMMAND });
     }
   };
 
@@ -168,19 +168,14 @@ async function gather(
     safely("Vault configuration", async () => checkConfig(await configFacts(card))),
     safely("Workspace trust", async () => checkTrust({ trusted })),
     safely("Language server", async () => {
-      let version = status.version;
-      if (version === null && input.located.found) {
-        const probe = await probeProgram(
-          {
-            name: "hmd-lsp",
-            setting: "hyperMarkdown.languageServer.path",
-            configuredPath: input.located.command,
-            bundledPath: null,
-          },
-          runOnDisk,
-        );
-        version = probe.found ? probe.version : null;
-      }
+      const version = await serverVersion(
+        {
+          trusted,
+          reported: status.version,
+          command: input.located.found ? input.located.command : null,
+        },
+        run,
+      );
       return checkLanguageServer({
         enabled: input.enabled,
         trusted: input.trusted,
@@ -202,15 +197,17 @@ async function gather(
       checkProgram({
         name: "hql",
         purpose: "The program that runs HQL cells",
+        without: "HQL cells do not run; a card shows the outputs saved in it.",
         setting: "hyperMarkdown.hql.path",
         probe: await probeProgram(
           {
+            trusted,
             name: "hql",
             setting: "hyperMarkdown.hql.path",
             configuredPath: trustedPath("hyperMarkdown", "hql.path"),
             bundledPath: hql.bundledPath ?? null,
           },
-          runOnDisk,
+          run,
         ),
       }),
     ),
@@ -218,15 +215,17 @@ async function gather(
       checkProgram({
         name: "d2",
         purpose: "The program that draws diagrams",
+        without: "D2 diagrams show their source, not a drawing.",
         setting: "hyperMarkdown.diagram.d2Path",
         probe: await probeProgram(
           {
+            trusted,
             name: "d2",
             setting: "hyperMarkdown.diagram.d2Path",
             configuredPath: trustedPath("hyperMarkdown", "diagram.d2Path"),
             bundledPath: d2.bundledPath ?? null,
           },
-          runOnDisk,
+          run,
         ),
       }),
     ),

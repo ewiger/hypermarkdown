@@ -3,7 +3,8 @@
  * (issue 0119).
  *
  * The decisions are in `associations.ts`, which is tested. This file reads
- * and writes the setting and talks to the user.
+ * and writes the setting and talks to the user. It writes a setting only
+ * after the user confirmed, in a modal, each entry that changes.
  */
 
 import * as vscode from "vscode";
@@ -11,18 +12,22 @@ import * as vscode from "vscode";
 import { SUFFIX } from "@hypermarkdown/core";
 
 import {
+  CHANGE_SETTINGS,
   DOCTOR_COMMAND,
   HMD_LANGUAGE,
   REMOVE_ASSOCIATION,
   RUN_DOCTOR,
   describeAssociations,
   findHmdAssociations,
-  withoutAssociations,
+  planRemoval,
   type Association,
   type AssociationScopes,
+  type PlannedWrite,
+  type RemovalPlan,
 } from "./associations.js";
 
 export {
+  CHANGE_SETTINGS,
   DOCTOR_COMMAND,
   REMOVE_ASSOCIATION,
   REMOVE_ASSOCIATION_COMMAND,
@@ -49,58 +54,88 @@ export function isCardFile(document: vscode.TextDocument): boolean {
   return document.uri.path.endsWith(SUFFIX);
 }
 
-/**
- * Remove each entry from the settings file that holds it.
- *
- * An entry another extension contributes as a default is not in any file the
- * user owns, so it is overridden instead: the same pattern is mapped to `hmd`
- * in the user settings. Every open card that still has another language id is
- * then given `hmd`, so nothing waits for a reload.
- */
-export async function removeAssociations(
-  found: readonly Association[],
-  resource: vscode.Uri | null,
-): Promise<void> {
-  const config = vscode.workspace.getConfiguration("files", resource ?? undefined);
-  const inspected = config.inspect<Associations>("associations");
-  const targets: [Association["scope"], vscode.ConfigurationTarget, Associations | undefined][] = [
-    ["user", vscode.ConfigurationTarget.Global, inspected?.globalValue],
-    ["workspace", vscode.ConfigurationTarget.Workspace, inspected?.workspaceValue],
-    [
-      "workspaceFolder",
-      vscode.ConfigurationTarget.WorkspaceFolder,
-      inspected?.workspaceFolderValue,
-    ],
-  ];
-  for (const [scope, target, value] of targets) {
-    const patterns = found.filter((entry) => entry.scope === scope).map((entry) => entry.pattern);
-    if (patterns.length === 0) continue;
-    await config.update("associations", withoutAssociations(value, patterns), target);
-  }
+const TARGETS: Record<PlannedWrite["scope"], vscode.ConfigurationTarget> = {
+  user: vscode.ConfigurationTarget.Global,
+  workspace: vscode.ConfigurationTarget.Workspace,
+  workspaceFolder: vscode.ConfigurationTarget.WorkspaceFolder,
+};
 
-  const defaults = found.filter((entry) => entry.scope === "default");
-  if (defaults.length > 0) {
-    const current = vscode.workspace
-      .getConfiguration("files")
-      .inspect<Associations>("associations")?.globalValue;
-    const user = { ...(current ?? {}) };
-    for (const entry of defaults) user[entry.pattern] = HMD_LANGUAGE;
-    await config.update("associations", user, vscode.ConfigurationTarget.Global);
-  }
-
+/** Give every open card that has another language id the language id `hmd`. */
+async function reopenCards(): Promise<number> {
+  let changed = 0;
   for (const document of vscode.workspace.textDocuments) {
     if (isCardFile(document) && document.languageId !== HMD_LANGUAGE) {
       await vscode.languages.setTextDocumentLanguage(document, HMD_LANGUAGE);
+      changed += 1;
     }
   }
+  return changed;
 }
 
-/** The command behind the button: find the entries again, and remove them. */
+/**
+ * Make the writes of a plan, then give every open card that still has another
+ * language id the language id `hmd`, so nothing waits for a reload.
+ *
+ * Called only after the user confirmed the plan.
+ */
+export async function writeRemoval(plan: RemovalPlan, resource: vscode.Uri | null): Promise<void> {
+  const config = vscode.workspace.getConfiguration("files", resource ?? undefined);
+  for (const write of plan.writes) {
+    await config.update("associations", write.value, TARGETS[write.scope]);
+  }
+  await reopenCards();
+}
+
+/** The confirmation's text, under its title: each change, and what is kept. */
+export function confirmationDetail(plan: RemovalPlan): string {
+  return [
+    ...plan.changes,
+    "",
+    `Every other files.associations entry is kept. Nothing is changed unless you choose ${CHANGE_SETTINGS}.`,
+  ].join("\n");
+}
+
+/**
+ * **HyperMarkDown: Open .hmd Files as HyperMarkDown**, from the Command
+ * Palette, the Doctor's report, or the warning.
+ *
+ * It finds the entries again, shows each one and its scope in a modal, and
+ * writes only when the user chooses **Change the Settings**. Closing the
+ * modal writes nothing. With no entry to remove, it says so, and only gives
+ * the open cards the language id `hmd`.
+ */
 export async function removeAssociationCommand(resource?: vscode.Uri): Promise<void> {
   const target = resource ?? vscode.window.activeTextEditor?.document.uri ?? null;
-  const found = findHmdAssociations(inspectAssociations(target), target?.path ?? null);
+  const scopes = inspectAssociations(target);
+  const found = findHmdAssociations(scopes, target?.path ?? null);
+
+  if (found.length === 0) {
+    const reopened = await reopenCards();
+    void vscode.window.showInformationMessage(
+      reopened === 0
+        ? "HyperMarkDown: nothing to change. No files.associations entry maps .hmd files to another language, and every open .hmd file has the language id hmd."
+        : `HyperMarkDown: no files.associations entry maps .hmd files to another language, so the settings are not changed. ${
+            reopened === 1 ? "One open .hmd file now has" : `${reopened} open .hmd files now have`
+          } the language id hmd.`,
+    );
+    return;
+  }
+
+  const plan = planRemoval(found, scopes);
+  const answer = await vscode.window.showWarningMessage(
+    found.length === 1
+      ? "Change files.associations so that .hmd files open as HyperMarkDown? One entry changes."
+      : `Change files.associations so that .hmd files open as HyperMarkDown? ${found.length} entries change.`,
+    { modal: true, detail: confirmationDetail(plan) },
+    CHANGE_SETTINGS,
+  );
+  if (answer !== CHANGE_SETTINGS) {
+    void vscode.window.setStatusBarMessage("HyperMarkDown: files.associations is not changed", 3000);
+    return;
+  }
+
   try {
-    await removeAssociations(found, target);
+    await writeRemoval(plan, target);
   } catch (exc) {
     void vscode.window.showErrorMessage(
       `HyperMarkDown could not change files.associations: ${
@@ -110,9 +145,7 @@ export async function removeAssociationCommand(resource?: vscode.Uri): Promise<v
     return;
   }
   void vscode.window.setStatusBarMessage(
-    found.length === 0
-      ? "HyperMarkDown: .hmd files open as HyperMarkDown"
-      : "HyperMarkDown: the association is removed, and .hmd files open as HyperMarkDown",
+    "HyperMarkDown: the association is removed, and .hmd files open as HyperMarkDown",
     3000,
   );
 }

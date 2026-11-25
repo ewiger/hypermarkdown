@@ -141,6 +141,9 @@ folder down to the open card, and create an empty `.hmd/` in it
 - **HyperMarkDown: Rebuild Index** — drop every vault and re-scan from scratch
 - **HyperMarkDown: Doctor** — check the setup and write a report that you can
 copy into a bug report
+- **HyperMarkDown: Open .hmd Files as HyperMarkDown** — remove the
+`files.associations` entries that open `.hmd` files with another language,
+after it shows you each entry and you confirm
 - **HyperMarkDown: Run HQL Cell** — run the cell under the cursor and write its
 output into the card
 - **HyperMarkDown: Run All HQL Cells** — the same, for every cell of the card
@@ -197,6 +200,25 @@ language server, semantic highlighting, `hql` and `d2`, and it writes one line
 for each check. A fix that the extension can apply is a button above its line.
 The report is read-only, so you can copy all of it into a bug report.
 
+Each line has one of five outcomes:
+
+- **PASSED**: the component works correctly.
+- **WARNING**: optional functionality is unavailable or degraded, such as
+  `d2` not found, or the language server not found.
+- **FAILED**: expected functionality is broken, such as an open card with the
+  wrong language id, an open card that no vault reads, or a `config.toml` that
+  was refused.
+- **INFORMATION**: a valid state, such as no open card, no vault in the
+  workspace, or an untrusted workspace.
+- **SKIPPED**: the check was not run.
+
+A FAILED or a WARNING line says what failed, why it matters, and how to
+resolve it.
+
+In an untrusted workspace, the Doctor runs no program. The `hql`, `d2` and
+language server lines are SKIPPED, with the reason "The workspace is not
+trusted; programs are not run." and the button **Manage Workspace Trust**.
+
 The most common cause is a `files.associations` entry in your settings that
 maps `.hmd` files to Markdown:
 
@@ -208,9 +230,16 @@ maps `.hmd` files to Markdown:
 
 With that entry, VS Code opens a card with the language id `markdown`, and the
 extension's colours, hover, cell lenses and language server do not apply to it.
-The extension warns you once when this happens. Click **Remove the
-Association**, or delete the entry from your user settings and your workspace
-settings yourself.
+The extension warns you once when this happens. To fix it, run **HyperMarkDown:
+Open .hmd Files as HyperMarkDown** from the Command Palette, or click **Remove
+the Association…** in the warning or the Doctor's report. Each of these shows
+every entry that will change and the settings it is in (user, workspace, or
+workspace folder), and changes nothing until you click **Change the Settings**.
+Every other `files.associations` entry is kept, including an entry that maps
+`.hmd` files to `hmd`. An entry that another extension sets by default is
+overridden in your user settings: the same pattern is mapped to `hmd`. When no entry needs to
+change, the command says so. You can also delete the entry from your settings
+yourself.
 
 ## Known gaps
 

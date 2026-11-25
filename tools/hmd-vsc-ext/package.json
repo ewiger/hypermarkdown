@@ -277,10 +277,6 @@
           "when": "editorLangId == hmd"
         },
         {
-          "command": "hyperMarkdown.removeAssociation",
-          "when": "false"
-        },
-        {
           "command": "hyperMarkdown.doctor.copy",
           "when": "false"
         },

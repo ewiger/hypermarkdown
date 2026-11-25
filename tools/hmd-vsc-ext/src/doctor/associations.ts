@@ -32,7 +32,10 @@ export interface AssociationScopes {
 /** The language id the extension registers for `.hmd` files. */
 export const HMD_LANGUAGE = "hmd";
 
-export const REMOVE_ASSOCIATION = "Remove the Association";
+/** The warning's button. It leads to the same confirmation as the command. */
+export const REMOVE_ASSOCIATION = "Remove the Association…";
+/** The button of the confirmation, the one answer that changes the settings. */
+export const CHANGE_SETTINGS = "Change the Settings";
 export const RUN_DOCTOR = "Run Doctor";
 
 /** The command that removes the entries, from the warning or the report. */
@@ -171,4 +174,57 @@ export function describeAssociations(found: readonly Association[]): string {
   return found
     .map((entry) => `"${entry.pattern}": "${entry.language}" in ${scopeName(entry.scope)}`)
     .join(", and ");
+}
+
+/** A scope the extension can write: every scope but the defaults. */
+export type WritableScope = Exclude<Scope, "default">;
+
+/** One write of `files.associations`, at one scope. */
+export interface PlannedWrite {
+  scope: WritableScope;
+  /** The new value; `undefined` deletes the setting. */
+  value: Record<string, unknown> | undefined;
+}
+
+export interface RemovalPlan {
+  /** One sentence for each change, for the confirmation. */
+  changes: string[];
+  writes: PlannedWrite[];
+}
+
+/** The order the writes are made in. */
+const WRITE_ORDER: readonly WritableScope[] = ["user", "workspace", "workspaceFolder"];
+
+/** What happens to one entry, in a sentence. */
+export function describeChange(entry: Association): string {
+  return entry.scope === "default"
+    ? `Add "${entry.pattern}": "${HMD_LANGUAGE}" to the user settings, to override "${entry.pattern}": "${entry.language}" that another extension sets by default.`
+    : `Remove "${entry.pattern}": "${entry.language}" from ${scopeName(entry.scope)}.`;
+}
+
+/**
+ * The writes that take `found` out of the settings, and nothing else.
+ *
+ * Each entry is removed from the scope that holds it, by its exact pattern,
+ * and every other entry at that scope is kept, including one that maps a
+ * `.hmd` pattern to `hmd`. An entry another extension sets by default is in
+ * no file the user owns, so it is overridden in the user settings instead.
+ * Each scope is written at most once, so the override and a removal at the
+ * user scope do not read a stale value between them.
+ */
+export function planRemoval(found: readonly Association[], scopes: AssociationScopes): RemovalPlan {
+  const writes: PlannedWrite[] = [];
+  const overrides = found.filter((entry) => entry.scope === "default");
+  for (const scope of WRITE_ORDER) {
+    const patterns = found.filter((entry) => entry.scope === scope).map((entry) => entry.pattern);
+    const override = scope === "user" ? overrides : [];
+    if (patterns.length === 0 && override.length === 0) continue;
+    let value = withoutAssociations(scopes[scope], patterns);
+    if (override.length > 0) {
+      value = { ...(value ?? {}) };
+      for (const entry of override) value[entry.pattern] = HMD_LANGUAGE;
+    }
+    writes.push({ scope, value });
+  }
+  return { changes: found.map(describeChange), writes };
 }
