@@ -28,7 +28,9 @@ import {
   type PreviewMode,
   type PreviewSettings,
 } from "../protocol.js";
+import type { Vault } from "../vault.js";
 import { DEFAULT_GRAPH_VIEW, buildGraphView } from "./graphView.js";
+import { classifyImageSrc, imagePath, rewriteImages } from "./images.js";
 
 /** How long to ignore the other side's scroll after applying one (§6). */
 export const ECHO_LOCKOUT_MS = 250;
@@ -582,12 +584,30 @@ export class PreviewController implements vscode.Disposable {
         type: "render",
         irVersion: IR_VERSION,
         vault: card.vault.key,
-        document: withDiagrams,
+        document: rewriteImages(withDiagrams, (rel, src) => this.imageSource(card.vault, rel, src)),
         mode,
         settings,
         pinned,
       });
     });
+  }
+
+  /**
+   * The `src` the webview gets for one image, or null to show none (issue 0113).
+   *
+   * A file is resolved as `openHref` resolves a link, from the folder of the
+   * card it is written in, and may leave the vault but not the workspace:
+   * the workspace folders are what the webview may read (see `panel.ts`).
+   */
+  private imageSource(vault: Vault, card: string, src: string): string | null {
+    const target = classifyImageSrc(src);
+    if (target.kind === "keep") return src;
+    if (target.kind === "refuse") return null;
+    const path = imagePath(card, target.path);
+    if (path === null) return null;
+    const uri = vscode.Uri.joinPath(vault.root, path);
+    if (vscode.workspace.getWorkspaceFolder(uri) === undefined) return null;
+    return this.webview.asWebviewUri(uri).toString();
   }
 
   /**

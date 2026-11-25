@@ -69,6 +69,11 @@ export class PreviewPanel implements vscode.Disposable {
         else if (PreviewPanel.active === this) PreviewPanel.active = undefined;
       }),
       panel.onDidDispose(() => this.dispose()),
+      // The roots are the workspace folders, so they move when the folders
+      // do. Setting them reloads the page, which asks for the card again.
+      vscode.workspace.onDidChangeWorkspaceFolders(() => {
+        panel.webview.options = webviewOptions(extensionUri);
+      }),
     );
 
     PreviewPanel.panels.add(this);
@@ -166,10 +171,23 @@ function resolveColumn(column: vscode.ViewColumn): vscode.ViewColumn | undefined
   return vscode.window.tabGroups.activeTabGroup?.viewColumn;
 }
 
-function webviewOptions(extensionUri: vscode.Uri): vscode.WebviewOptions {
+/**
+ * What the webview may run and read.
+ *
+ * It reads the extension's own `media` folder for its script and styles, and
+ * the workspace folders for a card's images (issue 0113). Not one vault: a
+ * preview tab follows cards from vault to vault, and changing the roots
+ * reloads the page. Not wider: an image may leave its vault but not the
+ * workspace, the same bound a plain link keeps.
+ */
+export function webviewOptions(extensionUri: vscode.Uri): vscode.WebviewOptions {
+  const folders = vscode.workspace.workspaceFolders ?? [];
   return {
     enableScripts: true,
-    localResourceRoots: [vscode.Uri.joinPath(extensionUri, "media")],
+    localResourceRoots: [
+      vscode.Uri.joinPath(extensionUri, "media"),
+      ...folders.map((folder) => folder.uri),
+    ],
   };
 }
 

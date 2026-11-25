@@ -291,6 +291,22 @@ body.is-pinned .hmd-breadcrumb::after {
   font-size: 1.05em;
 }
 
+/* -- images ------------------------------------------------------------ */
+
+.hmd-block img {
+  max-width: 100%;
+}
+
+/* An image the host would not load: its alt text, marked as a stand-in. Its
+   address is in the title. */
+.hmd-image-refused {
+  display: inline-block;
+  padding: 0 0.3em;
+  border: 1px dashed var(--vscode-editorWarning-foreground, currentColor);
+  border-radius: var(--hmd-radius);
+  font-style: italic;
+}
+
 /* -- diagrams ---------------------------------------------------------- */
 
 .hmd-diagram {
