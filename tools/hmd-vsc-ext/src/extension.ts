@@ -23,6 +23,7 @@ import {
 import { CellLensProvider, cellAtCursor } from "./hql/runner.js";
 import { LanguageServer } from "./lsp/client.js";
 import { PreviewPanel, VIEW_TYPE, type PanelState } from "./preview/panel.js";
+import { registerTestHooks } from "./testHooks.js";
 
 /** Gates the editor title-bar button: this window holds at least one vault. */
 const HAS_ROOT = "hyperMarkdown.hasRoot";
@@ -41,6 +42,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const languageServer = new LanguageServer(context);
   context.subscriptions.push(languageServer);
   registerDoctor(context, catalog, languageServer);
+  registerTestHooks(context);
 
   const publishHasRoot = (): void => {
     void vscode.commands.executeCommand("setContext", HAS_ROOT, catalog.ready);
