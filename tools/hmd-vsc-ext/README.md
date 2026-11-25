@@ -134,8 +134,11 @@ group you are in
 - **HyperMarkDown: Create Missing Card** — write the card a red link points at:
 beside the linking card for a bare name, under the root for `/name`, and where
 the path leads for `./name` or `../dir/name`. A target that ends in `/` gets
-that folder's `index.hmd`. A path above the root is refused, and an existing
-file is never overwritten
+that folder's `index.hmd`, and so does a name when a folder of that name
+already exists. A link that already resolves opens its card instead. An
+existing file is opened, never overwritten, with a message that says why the
+link is still red. An ambiguous link names its candidates and creates nothing,
+and a path above the root is refused
 - **HyperMarkDown: Initialize Vault** — choose a directory, from the workspace
 folder down to the open card, and create an empty `.hmd/` in it
 - **HyperMarkDown: Rebuild Index** — drop every vault and re-scan from scratch

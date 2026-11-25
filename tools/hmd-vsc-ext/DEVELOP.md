@@ -182,8 +182,10 @@ In order, against `examples/small`. These are the behaviours no unit test sees:
    underline; clicking it offers to create the card where the resolver would next
    have looked. Change it to `[[../ops/idempotency]]` and click again: the
    card must appear at `ops/idempotency.hmd`, the folder created with it,
-   and the link must turn blue. `[[../../idempotency]]` must be refused with a
-   warning that names HMD003.
+   and the link must turn blue. Click it again: the card opens, and nothing is
+   written. `[[../../idempotency]]` must be refused with a warning that names
+   HMD003. The rules the action follows are under
+   [Create Missing Card](#create-missing-card).
 5. **The Problems panel.** Exactly one entry, `HMD001` at
    `glossary/index.hmd:11:3`. Cross-check with
    `uv run hmd lint --root examples/small`.
@@ -293,6 +295,46 @@ them should render. What remains ledgered is narrower — `~x~` subscript, setex
 headings, raw HTML (escaped here by design), and column numbers after
 astral-plane characters — and the full list with reasons is
 [`conformance-xfail.json`](../hmd-ts-core/conformance-xfail.json).
+
+## Create Missing Card
+
+The action in `src/commands/createCard.ts` is idempotent. It writes a file
+only when the link does not resolve and nothing is at the path yet, and it
+never overwrites. `planCard` decides what to do, and `cardPathFor` derives the
+path. The rules come from the specification's *Grammar* and *Resolving a
+reference within a directory*, and from the core's `Workspace.resolve`:
+
+| The link | What the action does |
+| --- | --- |
+| resolves | opens the card it resolves to, at the heading or block the fragment names, and writes nothing |
+| is ambiguous (HMD002) | names the candidates, offers to open one, and writes nothing |
+| escapes the namespace (HMD003) | refuses with a warning |
+| is unresolved, and a file is at the path | opens the file and says why the link is still red (for example, the file is not UTF-8, HMD019) |
+| is unresolved, and a folder is at the path | refuses with a warning |
+| is unresolved, and nothing is at the path | creates the card and opens it |
+
+The path for an unresolved link:
+
+| Target | Card created |
+| --- | --- |
+| `[[name]]` | `name.hmd` beside the linking card |
+| `[[/dir/name]]` | `dir/name.hmd` under the root |
+| `[[./name]]`, `[[../dir/name]]` | where the path leads from the linking card's folder |
+| `[[./]]`, `[[../]]`, `[[sub/]]`, `[[./sub/]]`, `[[/]]` | that folder's note, `index.hmd` |
+| `[[sub]]`, `[[./sub]]`, when the folder `sub/` exists | `sub/index.hmd` |
+| `[[sub.hmd]]`, `[[./sub.md]]` | that file, even when the folder `sub/` exists |
+
+A name without an extension binds `sub.hmd` first and `sub/index.hmd` second,
+so either card makes the link resolve. When the folder `sub/` exists, it is a
+module, and its folder note is the card that stands for it. A `sub.hmd` beside
+it would put a card and a module under one name, and would shadow any folder
+note added later (HMD012). So the action creates the folder note.
+
+The unit tests check every row through the core's `Workspace`. They also
+read the folder-note cases of the conformance corpus: each link that the
+expected output resolves must open its card, and each link it leaves
+unresolved must be ambiguous, an escape, or create the card it then resolves
+to.
 
 ## Package the VSIX
 
