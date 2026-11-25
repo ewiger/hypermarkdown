@@ -7,7 +7,7 @@ import * as assert from "node:assert/strict";
 
 import * as vscode from "vscode";
 
-import { Prompts, doctorRows, extension, openFile, runDoctor, waitFor } from "./helpers.js";
+import { Prompts, doctorReport, doctorRow, extension, openFile, waitFor } from "./helpers.js";
 
 describe("novault: a card that no vault claims", () => {
   let prompts: Prompts;
@@ -29,22 +29,22 @@ describe("novault: a card that no vault claims", () => {
     assert.equal(editor.document.languageId, "hmd");
   });
 
-  it("runs the Doctor with no vault and reports the vault as not passing", async () => {
+  it("fails the Vault check while the unclaimed card is open, and says how to resolve it", async () => {
     await openFile("loose.hmd");
-    const report = await runDoctor();
-    const rows = doctorRows(report);
-    assert.ok(rows.length >= 5, `only ${rows.length} rows in:\n${report}`);
-    const names = rows.map((row) => row.check);
-    assert.equal(new Set(names).size, names.length, `a check is listed twice:\n${report}`);
-    const vault = rows.find((row) => row.check === "Vault");
-    assert.ok(vault, "no Vault row");
-    assert.notEqual(vault.outcome, "pass", vault.line);
+    const vault = doctorRow(await doctorReport(), "Vault");
+    assert.equal(vault.outcome, "FAILED", vault.line);
+    assert.match(vault.text, /loose\.hmd/);
   });
 
-  it("runs the Doctor with no card open at all", async () => {
+  it("reports the Vault check as information when no card is open", async () => {
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-    const rows = doctorRows(await runDoctor());
-    assert.ok(rows.length >= 5);
-    assert.ok(rows.some((row) => row.check === "Vault"));
+    // The extension host hears that the editors closed a moment after the
+    // command returns, and the Doctor reads the card from the visible editors.
+    await waitFor(
+      "every editor to close",
+      () => vscode.window.visibleTextEditors.length === 0 && !vscode.window.activeTextEditor,
+    );
+    const vault = doctorRow(await doctorReport(), "Vault");
+    assert.equal(vault.outcome, "INFORMATION", vault.line);
   });
 });

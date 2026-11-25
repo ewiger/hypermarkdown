@@ -5,26 +5,29 @@
  */
 
 import * as assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import * as path from "node:path";
 
 import * as vscode from "vscode";
 
 import {
+  ChildProcesses,
+  DOCTOR_SCHEME,
   Prompts,
   closeAllEditors,
   codeOf,
-  doctorRows,
+  doctorReport,
+  doctorRow,
   extension,
   fileUri,
   hmdDiagnostics,
   openFile,
   previewTabs,
-  runDoctor,
   waitFor,
   waitForRender,
   workspaceRoot,
 } from "./helpers.js";
+import { assertFixtureImages, assertImagePolicy } from "./images.js";
 
 const COMMANDS = [
   "hyperMarkdown.openPreview",
@@ -134,20 +137,13 @@ describe("vault: a trusted window on a vault", () => {
       assert.equal(tabs.length, 1);
     });
 
-    it("renders the card, and rewrites a relative image to a webview resource", async () => {
+    it("shows a relative image, and a placeholder naming the reference and the reason for the others", async () => {
       const render = await waitForRender("index.hmd");
-      const html = JSON.stringify(render["document"]);
-      const sources = [...html.matchAll(/<img src=\\"([^"\\]*)\\"/g)].map((m) => m[1]!);
-      const image = sources.find((src) => src.endsWith("/img.png"));
-      assert.ok(image, `no image ending in /img.png among ${JSON.stringify(sources)}`);
-      assert.notEqual(image, "img.png");
-      // `asWebviewUri` gives https://file+.vscode-resource.vscode-cdn.net/<path>.
-      assert.match(image, /vscode-resource/);
-      const imagePath = decodeURIComponent(new URL(image).pathname);
-      assert.ok(
-        imagePath.endsWith(`${path.basename(workspaceRoot())}/img.png`),
-        `${imagePath} is not the fixture's img.png`,
-      );
+      assertFixtureImages(render["document"], "off");
+    });
+
+    it("keeps https: out of the page's image policy while remote images are off", async () => {
+      await assertImagePolicy("off");
     });
 
     it("reuses the unpinned preview in the same column", async () => {
@@ -189,7 +185,7 @@ describe("vault: a trusted window on a vault", () => {
       );
     });
 
-    it("never rewrites the card when it is asked for again", async () => {
+    it("opens new.hmd when asked again, says nothing, and leaves its bytes alone", async () => {
       // Edit and save the card, so an overwrite would show.
       const document = await vscode.workspace.openTextDocument(vscode.Uri.file(created));
       const editor = await vscode.window.showTextDocument(document);
@@ -197,54 +193,76 @@ describe("vault: a trusted window on a vault", () => {
         edit.insert(document.lineAt(document.lineCount - 1).range.end, "\nWritten by hand.\n"),
       );
       await document.save();
-      const before = readFileSync(created, "utf8");
-      assert.match(before, /Written by hand\./);
+      const before = readFileSync(created);
+      assert.match(before.toString("utf8"), /Written by hand\./);
 
       await openFile("index.hmd");
-      const warningsBefore = prompts.shown.length;
+      const shownBefore = prompts.shown.length;
       prompts.answers.push("./new");
       await vscode.commands.executeCommand("hyperMarkdown.createCardFromLink");
 
-      // Today the command warns that the card exists; it may instead open the
-      // card. Either is fine, as long as the file is untouched.
-      await waitFor("a warning that new.hmd exists, or new.hmd in the active editor", () => {
-        const warned = prompts.shown
-          .slice(warningsBefore)
-          .some((shown) => shown.kind === "warning" && shown.message.includes("new.hmd"));
-        const opened = vscode.window.activeTextEditor?.document.uri.fsPath === created;
-        return warned || opened;
-      });
-      assert.equal(readFileSync(created, "utf8"), before);
-      const reopened = await vscode.workspace.openTextDocument(vscode.Uri.file(created));
-      assert.equal(reopened.isDirty, false, "new.hmd was changed in the editor");
+      await waitFor(
+        "new.hmd in the active editor",
+        () => vscode.window.activeTextEditor?.document.uri.fsPath === created,
+      );
+      assert.deepEqual(prompts.shown.slice(shownBefore), [], "the second run showed a message");
+      assert.ok(readFileSync(created).equals(before), "new.hmd changed on disk");
+      assert.equal(vscode.window.activeTextEditor?.document.isDirty, false, "new.hmd changed in the editor");
+    });
+
+    it("opens the card a link already resolves to, and creates nothing", async () => {
+      const other = path.join(workspaceRoot(), "other.hmd");
+      const before = readFileSync(other);
+      const entries = readdirSync(workspaceRoot()).sort();
+
+      await openFile("index.hmd");
+      const shownBefore = prompts.shown.length;
+      prompts.answers.push("other");
+      await vscode.commands.executeCommand("hyperMarkdown.createCardFromLink");
+
+      await waitFor(
+        "other.hmd in the active editor",
+        () => vscode.window.activeTextEditor?.document.uri.fsPath === other,
+      );
+      assert.deepEqual(prompts.shown.slice(shownBefore), [], "opening a card showed a message");
+      assert.ok(readFileSync(other).equals(before), "other.hmd changed on disk");
+      assert.deepEqual(readdirSync(workspaceRoot()).sort(), entries, "a file was created");
     });
 
     after(closeAllEditors);
   });
 
   describe("the Doctor", () => {
-    it("writes one row per check into an hmd-doctor: document", async () => {
+    it("writes one row per check into an hmd-doctor: document, and explains every problem", async () => {
       await openFile("index.hmd");
-      const report = await runDoctor();
-      const rows = doctorRows(report);
-      assert.ok(rows.length >= 5, `only ${rows.length} rows in:\n${report}`);
-      const names = rows.map((row) => row.check);
-      assert.equal(new Set(names).size, names.length, `a check is listed twice:\n${report}`);
+      await doctorReport();
+      assert.equal(vscode.window.activeTextEditor?.document.uri.scheme, DOCTOR_SCHEME);
       assert.equal(vscode.window.activeTextEditor?.document.isDirty, false);
     });
 
-    it("passes the vault and the language id for a card in a vault", async () => {
+    it("passes the vault, the language id and trust for a card in a vault", async () => {
       await openFile("index.hmd");
-      const rows = doctorRows(await runDoctor());
-      const vault = rows.find((row) => row.check === "Vault");
-      assert.ok(vault, "no Vault row");
-      assert.equal(vault.outcome, "pass", vault.line);
-      const languageId = rows.find((row) => row.check.toLowerCase().startsWith("language id"));
-      assert.ok(languageId, "no Language id row");
-      assert.equal(languageId.outcome, "pass", languageId.line);
-      const trust = rows.find((row) => row.check.toLowerCase().includes("trust"));
-      assert.ok(trust, "no workspace trust row");
-      assert.equal(trust.outcome, "pass", trust.line);
+      const rows = await doctorReport();
+      for (const check of ["Vault", "Language id", "Workspace trust"]) {
+        const row = doctorRow(rows, check);
+        assert.equal(row.outcome, "PASSED", row.line);
+      }
+    });
+
+    it("runs hql and d2 for their versions, in a trusted workspace", async () => {
+      // The positive control for the untrusted suite, which asserts the opposite.
+      const processes = new ChildProcesses();
+      try {
+        await openFile("index.hmd");
+        await doctorReport();
+        const ran = processes.named("hql", "d2");
+        assert.ok(
+          ran.some((run) => run.args.includes("--version")),
+          `no hql or d2 --version among ${JSON.stringify(processes.started)}`,
+        );
+      } finally {
+        processes.dispose();
+      }
     });
 
     after(closeAllEditors);

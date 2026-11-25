@@ -659,15 +659,17 @@ calls, and it runs the one suite the launcher named.
 
 | Suite | Fixture | What it checks |
 | --- | --- | --- |
-| `vault` | `fixtures/vault/` | The extension activates on its own because the folder holds a `.hmd` file. Every contributed command is registered. The `hmd`, `hql` and `d2` languages and grammars are contributed, and a `.d2` file opens as `d2`. The preview command opens a webview tab, renders the card, and rewrites `![x](img.png)` to a webview resource URI. **Create Missing Card** on `[[./new]]` writes `new.hmd` beside the card and the `HMD001` diagnostic clears; asked again, it leaves the file untouched. The Doctor writes one row per check into an `hmd-doctor:` document, and passes the vault, the language id and trust |
-| `association` | `fixtures/association/`, whose `.vscode/settings.json` maps `*.hmd` to `markdown` | The card opens as `markdown`. The extension warns once, naming the setting. The preview still opens and renders. The Doctor's language-id row does not pass and names the association. **Open .hmd Files as HyperMarkDown** removes the entry, and the open card becomes `hmd` |
-| `novault` | `fixtures/novault/`, a card with no `.hmd/` above it | The extension activates. The Doctor runs with the card open and with nothing open, and its vault row does not pass |
-| `untrusted` | `fixtures/vault/`, in Restricted Mode | The workspace is untrusted, the extension activates, the preview renders, the Doctor's trust row does not pass, and creating a card is refused with a warning |
+| `vault` | `fixtures/vault/` | The extension activates on its own because the folder holds a `.hmd` file. Every contributed command is registered. The `hmd`, `hql` and `d2` languages and grammars are contributed, and a `.d2` file opens as `d2`. The preview command opens a webview tab and renders the card: `img.png` becomes a webview resource URI, and `gone.png` (missing), an `https:` image (remote images off) and an `http:` image (never loaded) each become a placeholder that keeps the reference and gives the reason. The page's `img-src` has no `https:`. **Create Missing Card** on `[[./new]]` writes `new.hmd` beside the card and the `HMD001` diagnostic clears; asked again, it opens `new.hmd` with no message and leaves its bytes alone; on `other`, which already resolves, it opens `other.hmd` and creates nothing. The Doctor writes one row per check into an `hmd-doctor:` document, every Failed or Warning row says what, why and how to resolve it, the vault, language id and trust rows are Passed, and it runs `hql` and `d2` for their versions |
+| `association` | `fixtures/association/`, whose `.vscode/settings.json` maps `*.hmd` to `markdown` and `*.foo` to `plaintext` | The card opens as `markdown`. The extension warns once, naming the setting. The preview still opens and renders. The Doctor's language-id row is Failed or Warning and names `*.hmd`. **Open .hmd Files as HyperMarkDown** asks in a modal that lists the `*.hmd` entry and not the other one; cancelled, it leaves `settings.json` byte for byte; confirmed, it removes `*.hmd`, keeps `*.foo`, and the open card becomes `hmd` |
+| `novault` | `fixtures/novault/`, a card with no `.hmd/` above it | The extension activates. With the card open the Doctor's Vault row is Failed; with no editor open it is Information |
+| `untrusted` | `fixtures/vault/`, in Restricted Mode | The workspace is untrusted and the extension activates. The preview renders with the same image placeholders. The Doctor's trust row is Information, its language server, `hql` and `d2` rows are Skipped, and no `hql`, `d2` or `hmd-lsp` process is started. Creating a card is refused with a warning |
+| `remote` | `fixtures/vault/`, with `hyperMarkdown.preview.remoteImages` on in the user settings | The `https:` image is shown as written and `img-src` holds `https:`; the `http:` image is still a placeholder, and `img-src` holds neither `http:` nor `*` |
+| `remote-untrusted` | `fixtures/vault/`, the same setting, in Restricted Mode | The `https:` image is a placeholder whose reason is trust, and `img-src` has no `https:` |
 
 **Restricted Mode.** `runTests` in `@vscode/test-electron` always passes
 `--disable-workspace-trust`, so every window it starts is trusted. The launcher
 therefore starts VS Code itself, with the same flags as `runTests`, and leaves
-that one flag out for the `untrusted` suite. The user settings it writes turn
+that one flag out for the untrusted suites. The user settings it writes turn
 the trust prompt off, so the window opens in Restricted Mode without waiting for
 a click.
 
@@ -675,15 +677,22 @@ a click.
 
 - A webview's DOM is out of reach of an extension test. In a window the
   launcher started, the extension keeps the last messages each preview posted
-  to its webview and returns them from the command
-  `hyperMarkdown._test.postedMessages` (`src/testHooks.ts`). The command is
-  registered only when `HMD_EXTENSION_TEST=1`, and it is not in `package.json`,
-  so it never reaches the Command Palette of an installed extension.
+  to its webview and the HTML page each preview was loaded with, and returns
+  them from the commands `hyperMarkdown._test.postedMessages` and
+  `hyperMarkdown._test.webviewHtml` (`src/testHooks.ts`). The commands are
+  registered only when `HMD_EXTENSION_TEST=1`, and they are not in
+  `package.json`, so they never reach the Command Palette of an installed
+  extension.
 - Message boxes and the input box are replaced by recorders
-  (`Prompts` in `suite/helpers.ts`). A modal confirmation is answered with its
-  first button, and every other message is dismissed. This works because the
-  test files sit inside the extension's folder, so VS Code hands them the same
-  `vscode` API object as the extension.
+  (`Prompts` in `suite/helpers.ts`), which keep each message, its buttons, and
+  a modal's detail. A test can queue the answer a modal gets; without one, a
+  modal is answered with its first button. Every other message is dismissed.
+  This works because the test files sit inside the extension's folder, so VS
+  Code hands them the same `vscode` API object as the extension.
+- Programs the extension starts are recorded by wrapping `child_process`
+  (`ChildProcesses` in `suite/helpers.ts`), which is one module object for the
+  whole Extension Host. The trusted vault suite is the positive control: there
+  the Doctor runs `hql --version` and `d2 --version`.
 - A `when` clause cannot be evaluated from a test, so the suite checks that the
   command runs, not that its button is visible.
 - Token scopes are not exposed to an extension. The grammars are tested through
@@ -695,7 +704,7 @@ the grammar and the semantic tokens produce in a theme, the graph's legibility,
 scroll sync, and the live feel of editing. That is
 [what to exercise by hand](#what-to-exercise-by-hand).
 
-**Where it has run.** On macOS (Apple silicon) against VS Code 1.148.0, all four
+**Where it has run.** On macOS (Apple silicon) against VS Code 1.148.0, all six
 suites pass. `@vscode/test-electron` 3.1.0 finds the macOS executable, which is
 now `Contents/MacOS/Code`, by itself; the 2.x releases looked for
 `Contents/MacOS/Electron` and could not start current VS Code on macOS. The Linux
