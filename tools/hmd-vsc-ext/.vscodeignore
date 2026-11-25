@@ -6,6 +6,9 @@
 
 src/**
 test/**
+test-integration/**
+out/**
+.vscode-test/**
 media/*.ts
 node_modules/**
 esbuild.mjs

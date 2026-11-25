@@ -365,6 +365,9 @@ dist
 # A committed launch.json reintroduces the F5 ambiguity that `npm run example`
 # exists to avoid. See doc/DEVELOPER.md.
 .vscode/
+# The integration suite's association fixture is a workspace whose settings
+# are the thing under test, so its .vscode/ is committed.
+!tools/hmd-vsc-ext/test-integration/fixtures/association/.vscode/
 
 # Unpacked `hypermarkdown-toolchain` releases. Reproducible from toolchain.json
 # by `node scripts/toolchain.mjs`; never committed.
