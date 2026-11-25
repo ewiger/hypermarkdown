@@ -124,7 +124,7 @@ not written yet.
 | `hyperMarkdown.root` | `""` | An explicit namespace root for the workspace folder, relative to it. Set it to read cards that have no `.hmd/` above them; it also wins over the folder's own `.hmd/config.toml`. Empty means no explicit root. |
 | `hyperMarkdown.preview.scrollSync` | `true` | Keep preview and editor on the same source line. |
 | `hyperMarkdown.preview.embeds` | `expanded` | Whether embed cards start expanded. |
-| `hyperMarkdown.preview.remoteImages` | `false` | Load images from `https:` addresses in the preview. While it is off, the preview makes no network request, and a web image shows its alt text, its address, a link that opens it in the browser, and a link to this setting. The preview never loads an image over `http:`. In an untrusted workspace the preview loads no web images, and the workspace's own settings cannot turn this on. |
+| `hyperMarkdown.preview.remoteImages` | `false` | Load images from `https:` addresses in the preview. While it is off, the preview makes no network request, and a web image shows its alt text, its address, a link that opens it in the browser, and a link to this setting. The preview never loads an image over `http:`. Only your user settings can turn it on; a workspace's settings cannot. In an untrusted workspace the preview loads no web images, even with this setting on. |
 | `hyperMarkdown.diagnostics.scope` | `workspace` | Publish diagnostics for every indexed card — in every vault opened this session — or only for open ones. |
 | `hyperMarkdown.diagram.d2Path` | `""` | A `d2` to draw diagrams with instead of the bundled one. |
 | `hyperMarkdown.languageServer.enabled` | `true` | Start `hmd-lsp` for `.hmd` files. It never starts in an untrusted or a virtual workspace. |

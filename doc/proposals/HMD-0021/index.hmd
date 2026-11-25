@@ -477,13 +477,13 @@ script-src 'nonce-{nonce}';
   HMD-0020 §3.3, precisely so this policy can hold.
 - The policy has one explicit exception, which the user decided on 2026-11-25.
   The setting `hyperMarkdown.preview.remoteImages` lets the preview load
-  images from `https:` addresses. The setting is off by default. When the
-  reader turns it on and the workspace is trusted, the host adds `https:` to
-  `img-src` and to no other directive. The host never adds `http:`, a
-  wildcard, or any other scheme. In an untrusted workspace the host leaves
-  `img-src` as above, even when the user's own settings turn the option on,
-  and the manifest lists the setting under `restrictedConfigurations`, so a
-  workspace's settings cannot turn it on. Changing the setting, or granting
+  images from `https:` addresses. The setting is off by default. It has
+  application scope, so only the reader's own user settings can turn it on,
+  and the host reads the user value alone; a workspace's settings cannot turn
+  it on. When the reader turns it on and the workspace is trusted, the host
+  adds `https:` to `img-src` and to no other directive. The host never adds
+  `http:`, a wildcard, or any other scheme. In an untrusted workspace the host
+  leaves `img-src` as above, even when the reader turned the option on. Changing the setting, or granting
   trust, reloads the open previews under the new policy.
 - The preview never replaces an image with a bare broken-image icon. When the
   host does not show an image, it writes a placeholder in its place. The

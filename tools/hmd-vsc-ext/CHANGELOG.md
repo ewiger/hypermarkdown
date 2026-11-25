@@ -40,7 +40,8 @@ against
   confirm, keeps every other entry, and takes effect without a reload.
 - **Remote images, when you ask for them.** The setting
   `hyperMarkdown.preview.remoteImages`, off by default, lets the preview load
-  `https:` images in a trusted workspace. It never allows `http:`.
+  `https:` images in a trusted workspace. Only your user settings can turn
+  it on, never a workspace's, and it never allows `http:`.
 - **D2 is coloured in the editor.** A `d2` or `d2#show` fence and a `.d2`
   file are coloured with Terrastruct's D2 grammar, which the extension now
   carries, so no second extension is needed.

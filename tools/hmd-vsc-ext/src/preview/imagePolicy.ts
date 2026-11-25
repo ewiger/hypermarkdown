@@ -13,17 +13,17 @@ import type { RemoteImages } from "./images.js";
 /**
  * Whether the preview may load `https:` images now.
  *
- * The manifest lists the setting under `restrictedConfigurations`, so in an
- * untrusted workspace VS Code reports only the user's own value, and a
- * workspace's settings cannot turn it on. A user who turned it on for every
- * workspace still gets no web images in an untrusted one: trust is checked
- * here as well, because the manifest rule alone would let the user value
- * through.
+ * The setting has application scope, so only the user's own settings can
+ * turn it on, and this reads the user value alone: a value a workspace or a
+ * folder writes is ignored even if the editor were to report it. The manifest
+ * also lists it under `restrictedConfigurations`. A user who turned it on
+ * still gets no web images in an untrusted workspace, because trust is
+ * checked here as well.
  */
 export function remoteImages(): RemoteImages {
   const on =
-    vscode.workspace.getConfiguration("hyperMarkdown").get<boolean>("preview.remoteImages", false) ===
-    true;
+    vscode.workspace.getConfiguration("hyperMarkdown").inspect<boolean>("preview.remoteImages")
+      ?.globalValue === true;
   if (!on) return "off";
   return vscode.workspace.isTrusted ? "on" : "untrusted";
 }

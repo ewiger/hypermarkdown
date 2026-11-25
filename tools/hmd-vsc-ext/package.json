@@ -318,8 +318,8 @@
         "hyperMarkdown.preview.remoteImages": {
           "type": "boolean",
           "default": false,
-          "scope": "window",
-          "markdownDescription": "Load images from `https:` web addresses in the preview. Off by default, and then the preview makes no network request: a web image shows its alt text, its address, and a link that opens it in the browser. The preview never loads an image over `http:`. In an untrusted workspace the preview loads no web images, even with this setting on, and the workspace's own settings cannot turn it on."
+          "scope": "application",
+          "markdownDescription": "Load images from `https:` web addresses in the preview. Off by default, and then the preview makes no network request: a web image shows its alt text, its address, and a link that opens it in the browser. Only your user settings can turn it on; a workspace's settings cannot. The preview never loads an image over `http:`, and in an untrusted workspace it loads no web images, even with this setting on."
         },
         "hyperMarkdown.diagram.d2Path": {
           "type": "string",

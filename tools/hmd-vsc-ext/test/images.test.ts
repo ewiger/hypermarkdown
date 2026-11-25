@@ -342,15 +342,25 @@ const stub = vscode as unknown as {
 
 const defaultConfiguration = stub.workspace.getConfiguration;
 
-/** Set `hyperMarkdown.preview.remoteImages` as the editor would report it. */
-function setRemoteImages(on: boolean | undefined): void {
+/**
+ * Set `hyperMarkdown.preview.remoteImages` as the editor would report it: `on`
+ * in the user settings, and `workspace` in the workspace settings.
+ */
+function setRemoteImages(on: boolean | undefined, workspace?: boolean): void {
+  const mine = (section?: string, key?: string) =>
+    section === "hyperMarkdown" && key === "preview.remoteImages";
   stub.workspace.getConfiguration = (section?: string) =>
     ({
       ...defaultConfiguration(section),
       get: <T>(key: string, fallback: T): T =>
-        section === "hyperMarkdown" && key === "preview.remoteImages" && on !== undefined
-          ? (on as T)
-          : fallback,
+        mine(section, key) && (workspace ?? on) !== undefined ? ((workspace ?? on) as T) : fallback,
+      inspect: <T>(key: string) =>
+        mine(section, key)
+          ? ({ key, defaultValue: false, globalValue: on, workspaceValue: workspace } as unknown as {
+              key: string;
+              globalValue?: T;
+            })
+          : undefined,
     }) as Configuration;
 }
 
@@ -536,6 +546,13 @@ describe("the remote-images setting", () => {
     expect(remoteImages()).toBe("off");
   });
 
+  it("ignores a value that a workspace's settings write", () => {
+    setRemoteImages(undefined, true);
+    expect(remoteImages()).toBe("off");
+    setRemoteImages(false, true);
+    expect(remoteImages()).toBe("off");
+  });
+
   it("is declared off by default, window-scoped, and restricted in untrusted workspaces", () => {
     const manifest = JSON.parse(
       readFileSync(join(__dirname, "../package.json"), "utf8"),
@@ -544,7 +561,7 @@ describe("the remote-images setting", () => {
       contributes: { configuration: { properties: Record<string, Record<string, unknown>> } };
     };
     const setting = manifest.contributes.configuration.properties["hyperMarkdown.preview.remoteImages"];
-    expect(setting).toMatchObject({ type: "boolean", default: false, scope: "window" });
+    expect(setting).toMatchObject({ type: "boolean", default: false, scope: "application" });
     expect(manifest.capabilities.untrustedWorkspaces.restrictedConfigurations).toContain(
       "hyperMarkdown.preview.remoteImages",
     );
