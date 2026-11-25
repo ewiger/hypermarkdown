@@ -1,28 +1,45 @@
 /**
- * A vault whose `.vscode/settings.json` maps `*.hmd` to `markdown` (issue
- * 0119): the card opens as Markdown, the extension says so, the preview still
- * opens, and removing the association gives the card the language id hmd.
+ * A vault whose `.vscode/settings.json` maps `*.hmd` to `markdown`, beside an
+ * unrelated `*.foo` entry (issue 0119): the card opens as Markdown, the
+ * extension says so, the preview still opens, and removing the association
+ * asks first, writes nothing when cancelled, and removes only the `*.hmd`
+ * entry when confirmed.
  *
  * The `when` clauses that show the preview button cannot be read from a test.
  * What a test can see is that the command runs and opens a preview.
  */
 
 import * as assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import * as path from "node:path";
 
 import * as vscode from "vscode";
 
 import {
   Prompts,
   closeAllEditors,
-  doctorRows,
+  doctorReport,
+  doctorRow,
   extension,
   fileUri,
   openFile,
   previewTabs,
-  runDoctor,
   waitFor,
   waitForRender,
+  workspaceRoot,
 } from "./helpers.js";
+
+const CHANGE_SETTINGS = "Change the Settings";
+
+function settingsBytes(): Buffer {
+  return readFileSync(path.join(workspaceRoot(), ".vscode", "settings.json"));
+}
+
+function workspaceAssociations(): Record<string, string> | undefined {
+  return vscode.workspace
+    .getConfiguration("files", fileUri("card.hmd"))
+    .inspect<Record<string, string>>("associations")?.workspaceValue;
+}
 
 describe("association: files.associations maps *.hmd to markdown", () => {
   let prompts: Prompts;
@@ -65,20 +82,37 @@ describe("association: files.associations maps *.hmd to markdown", () => {
     await closeAllEditors();
   });
 
-  it("names the association in the Doctor's language-id row", async () => {
+  it("does not pass the Doctor's language-id row, and names the association", async () => {
     await openFile("card.hmd");
-    const rows = doctorRows(await runDoctor());
-    const row = rows.find((r) => r.check.toLowerCase().startsWith("language id"));
-    assert.ok(row, "no Language id row");
-    assert.notEqual(row.outcome, "pass", row.line);
-    assert.match(row.line, /\*\.hmd|files\.associations/);
+    const row = doctorRow(await doctorReport(), "Language id");
+    assert.ok(row.outcome === "FAILED" || row.outcome === "WARNING", row.line);
+    assert.match(row.text, /\*\.hmd/);
     await closeAllEditors();
   });
 
-  it("removes the association, and the open card becomes hmd", async () => {
+  it("asks in a modal that lists the entry, and writes nothing when cancelled", async () => {
+    const before = settingsBytes();
     const editor = await openFile("card.hmd");
-    // A confirmation modal, if the command asks one, is answered with its
-    // first button by the recorder.
+    const modalsBefore = prompts.modals().length;
+    prompts.modalAnswers.push(undefined);
+    await vscode.commands.executeCommand("hyperMarkdown.removeAssociation", editor.document.uri);
+
+    const modals = prompts.modals().slice(modalsBefore);
+    assert.equal(modals.length, 1, "no confirmation modal was shown");
+    const modal = modals[0]!;
+    assert.ok(modal.items.includes(CHANGE_SETTINGS), `the modal offers ${modal.items.join(", ")}`);
+    assert.match(modal.detail ?? "", /\*\.hmd/, "the modal does not list the entry");
+    assert.doesNotMatch(modal.detail ?? "", /\*\.foo/, "the modal lists an unrelated entry");
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.ok(settingsBytes().equals(before), "cancelling changed .vscode/settings.json");
+    assert.equal(workspaceAssociations()?.["*.hmd"], "markdown");
+    assert.equal(editor.document.languageId, "markdown");
+  });
+
+  it("removes only the *.hmd entry when confirmed, and the open card becomes hmd", async () => {
+    const editor = await openFile("card.hmd");
+    prompts.modalAnswers.push(CHANGE_SETTINGS);
     await vscode.commands.executeCommand("hyperMarkdown.removeAssociation", editor.document.uri);
 
     const card = fileUri("card.hmd").toString();
@@ -87,11 +121,13 @@ describe("association: files.associations maps *.hmd to markdown", () => {
         (doc) => doc.uri.toString() === card && doc.languageId === "hmd",
       ),
     );
-
-    const associations = vscode.workspace
-      .getConfiguration("files", fileUri("card.hmd"))
-      .inspect<Record<string, string>>("associations");
-    assert.notEqual(associations?.workspaceValue?.["*.hmd"], "markdown");
+    const associations = workspaceAssociations();
+    assert.equal(associations?.["*.hmd"], undefined, "the *.hmd entry is still there");
+    assert.equal(associations?.["*.foo"], "plaintext", "the unrelated *.foo entry is gone");
+    const onDisk = JSON.parse(settingsBytes().toString("utf8")) as {
+      "files.associations"?: Record<string, string>;
+    };
+    assert.deepEqual(onDisk["files.associations"], { "*.foo": "plaintext" });
   });
 
   it("opens a card as hmd after the association is gone", async () => {

@@ -4,7 +4,8 @@
  * the user settings, so the workspace starts untrusted.
  *
  * The extension declares limited support for untrusted workspaces: indexing,
- * the preview, and the Doctor run; creating a card does not.
+ * the preview, and the Doctor run; no program is started, and no card is
+ * created.
  */
 
 import * as assert from "node:assert/strict";
@@ -14,17 +15,19 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 
 import {
+  ChildProcesses,
   Prompts,
   closeAllEditors,
-  doctorRows,
+  doctorReport,
+  doctorRow,
   extension,
   openFile,
   previewTabs,
-  runDoctor,
   waitFor,
   waitForRender,
   workspaceRoot,
 } from "./helpers.js";
+import { assertFixtureImages, assertImagePolicy } from "./images.js";
 
 describe("untrusted: the vault in Restricted Mode", () => {
   let prompts: Prompts;
@@ -45,22 +48,35 @@ describe("untrusted: the vault in Restricted Mode", () => {
     await waitFor("the extension to activate", () => extension().isActive);
   });
 
-  it("renders the preview", async () => {
+  it("renders the preview, with the same image placeholders as a trusted window", async () => {
     await openFile("index.hmd");
     await vscode.commands.executeCommand("hyperMarkdown.openPreview");
     await waitFor("a preview tab", () => previewTabs().length > 0);
-    await waitForRender("index.hmd");
+    const render = await waitForRender("index.hmd");
+    assertFixtureImages(render["document"], "off");
+    await assertImagePolicy("off");
     await closeAllEditors();
   });
 
-  it("runs the Doctor, which reports the workspace as not trusted", async () => {
-    await openFile("index.hmd");
-    const report = await runDoctor();
-    const rows = doctorRows(report);
-    assert.ok(rows.length >= 5, `only ${rows.length} rows in:\n${report}`);
-    const trust = rows.find((row) => row.check.toLowerCase().includes("trust"));
-    assert.ok(trust, "no workspace trust row");
-    assert.notEqual(trust.outcome, "pass", trust.line);
+  it("runs the Doctor: trust is information, the programs are skipped, and none is started", async () => {
+    const processes = new ChildProcesses();
+    try {
+      await openFile("index.hmd");
+      const rows = await doctorReport();
+      const trust = doctorRow(rows, "Workspace trust");
+      assert.equal(trust.outcome, "INFORMATION", trust.line);
+      for (const check of ["Language server", "hql", "d2"]) {
+        const row = doctorRow(rows, check);
+        assert.equal(row.outcome, "SKIPPED", row.line);
+      }
+      assert.deepEqual(
+        processes.named("hql", "d2", "hmd-lsp"),
+        [],
+        "the Doctor started a program in an untrusted workspace",
+      );
+    } finally {
+      processes.dispose();
+    }
     await closeAllEditors();
   });
 

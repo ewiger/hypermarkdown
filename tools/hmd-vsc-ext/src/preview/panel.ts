@@ -12,6 +12,7 @@ import * as vscode from "vscode";
 import { stripSuffix } from "@hypermarkdown/core";
 
 import type { VaultCatalog } from "../catalog.js";
+import { recordShell } from "../testHooks.js";
 import { PreviewController } from "./controller.js";
 import { shellFor } from "./html.js";
 import { REMOTE_IMAGES_SETTING } from "./images.js";
@@ -57,7 +58,7 @@ export class PreviewPanel implements vscode.Disposable {
     extensionUri: vscode.Uri,
   ) {
     panel.iconPath = vscode.Uri.joinPath(extensionUri, "media", "logo.svg");
-    panel.webview.html = shellFor(panel.webview, extensionUri);
+    panel.webview.html = recordShell(shellFor(panel.webview, extensionUri));
 
     // The panel is the only object that knows which column it occupies, and
     // the controller must not reveal source into it.
@@ -148,7 +149,7 @@ export class PreviewPanel implements vscode.Disposable {
 
   /** Load the page again under the policy the settings ask for now. */
   private reload(extensionUri: vscode.Uri): void {
-    this.panel.webview.html = shellFor(this.panel.webview, extensionUri);
+    this.panel.webview.html = recordShell(shellFor(this.panel.webview, extensionUri));
   }
 
   /** Tear down every live preview, for the extension's own disposal. */

@@ -29,12 +29,20 @@ const extensionRoot = resolve(here, "..");
 const outDir = join(extensionRoot, "out", "test-integration");
 const cacheDir = join(extensionRoot, ".vscode-test");
 
-/** Each suite: the fixture it opens, and whether the window trusts it. */
+/** The user setting that lets the preview load `https:` images. */
+const REMOTE_IMAGES = { "hyperMarkdown.preview.remoteImages": true };
+
+/**
+ * Each suite: the fixture it opens, whether the window trusts it, and any user
+ * settings of its own.
+ */
 const SUITES = {
   vault: { fixture: "vault", trusted: true },
   association: { fixture: "association", trusted: true },
   novault: { fixture: "novault", trusted: true },
   untrusted: { fixture: "vault", trusted: false },
+  remote: { fixture: "vault", trusted: true, settings: REMOTE_IMAGES },
+  "remote-untrusted": { fixture: "vault", trusted: false, settings: REMOTE_IMAGES },
 };
 
 /** User settings for every window: no prompts, no network, no surprises. */
@@ -100,7 +108,7 @@ async function bundleTests() {
   });
 }
 
-async function runSuite(name, { fixture, trusted }) {
+async function runSuite(name, { fixture, trusted, settings = {} }) {
   // A copy, because the suites write: a created card, a removed association.
   // `realpath`, because macOS's temporary directory is behind a symbolic link
   // and VS Code reports the resolved path.
@@ -111,7 +119,7 @@ async function runSuite(name, { fixture, trusted }) {
   // directory, and a socket path longer than 103 characters fails on macOS.
   const userData = mkdtempSync(join(tmpdir(), `hmd-ud-`));
   mkdirSync(join(userData, "User"), { recursive: true });
-  writeFileSync(join(userData, "User", "settings.json"), JSON.stringify(USER_SETTINGS, null, 2));
+  writeFileSync(join(userData, "User", "settings.json"), JSON.stringify({ ...USER_SETTINGS, ...settings }, null, 2));
   const extensions = join(cacheDir, "extensions");
   mkdirSync(extensions, { recursive: true });
 
