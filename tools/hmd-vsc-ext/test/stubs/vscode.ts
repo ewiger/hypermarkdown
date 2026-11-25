@@ -137,7 +137,11 @@ export class FileSystemWatcherStub {
  */
 export const workspace = {
   isTrusted: true,
-  getConfiguration: () => ({ get: <T>(_key: string, fallback: T): T => fallback }),
+  getConfiguration: (_section?: string, _scope?: unknown) => ({
+    get: <T>(_key: string, fallback: T): T => fallback,
+    inspect: (_key: string): unknown => undefined,
+    update: async (_key: string, _value: unknown, _target?: unknown): Promise<void> => undefined,
+  }),
   textDocuments: [] as unknown[],
   workspaceFolders: undefined as WorkspaceFolderStub[] | undefined,
   applyEdit: async () => true,
@@ -258,6 +262,12 @@ export const window = {
 };
 
 export const languages = {
+  /** Every document given a language, so a test can assert it. */
+  changed: [] as [unknown, string][],
+  setTextDocumentLanguage: async (document: unknown, languageId: string): Promise<unknown> => {
+    languages.changed.push([document, languageId]);
+    return document;
+  },
   createDiagnosticCollection: () => ({
     set: () => undefined,
     clear: () => undefined,
@@ -273,6 +283,7 @@ export const commands = {
     return undefined;
   },
 };
+export const ConfigurationTarget = { Global: 1, Workspace: 2, WorkspaceFolder: 3 } as const;
 export const FileType = { File: 1, Directory: 2 } as const;
 export const ViewColumn = { Active: -1, One: 1, Beside: 2 } as const;
 export const TextEditorRevealType = { AtTop: 1 } as const;

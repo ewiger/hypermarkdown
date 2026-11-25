@@ -214,6 +214,22 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "hyperMarkdown.doctor",
+        "title": "Doctor",
+        "category": "HyperMarkDown",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "hyperMarkdown.doctor.copy",
+        "title": "Copy the Doctor's Report",
+        "category": "HyperMarkDown"
+      },
+      {
+        "command": "hyperMarkdown.removeAssociation",
+        "title": "Open .hmd Files as HyperMarkDown",
+        "category": "HyperMarkDown"
+      },
+      {
         "command": "hyperMarkdown.runCell",
         "title": "Run HQL Cell",
         "category": "HyperMarkDown",
@@ -230,7 +246,7 @@
       "editor/title": [
         {
           "command": "hyperMarkdown.openPreview",
-          "when": "hyperMarkdown.hasRoot || editorLangId == hmd",
+          "when": "hyperMarkdown.hasRoot || editorLangId == hmd || resourceExtname == .hmd",
           "group": "navigation@1"
         },
         {
@@ -242,11 +258,11 @@
       "commandPalette": [
         {
           "command": "hyperMarkdown.openPreview",
-          "when": "hyperMarkdown.hasRoot || editorLangId == hmd"
+          "when": "hyperMarkdown.hasRoot || editorLangId == hmd || resourceExtname == .hmd"
         },
         {
           "command": "hyperMarkdown.openPreviewToSide",
-          "when": "hyperMarkdown.hasRoot || editorLangId == hmd"
+          "when": "hyperMarkdown.hasRoot || editorLangId == hmd || resourceExtname == .hmd"
         },
         {
           "command": "hyperMarkdown.initVault",
@@ -259,6 +275,14 @@
         {
           "command": "hyperMarkdown.createCardFromLink",
           "when": "editorLangId == hmd"
+        },
+        {
+          "command": "hyperMarkdown.removeAssociation",
+          "when": "false"
+        },
+        {
+          "command": "hyperMarkdown.doctor.copy",
+          "when": "false"
         },
         {
           "command": "hyperMarkdown.runCell",
