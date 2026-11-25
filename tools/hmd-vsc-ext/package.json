@@ -197,6 +197,11 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "hyperMarkdown.removeAssociation",
+        "title": "Open .hmd Files as HyperMarkDown",
+        "category": "HyperMarkDown"
+      },
+      {
         "command": "hyperMarkdown.runCell",
         "title": "Run HQL Cell",
         "category": "HyperMarkDown",
@@ -242,6 +247,10 @@
         {
           "command": "hyperMarkdown.createCardFromLink",
           "when": "editorLangId == hmd"
+        },
+        {
+          "command": "hyperMarkdown.removeAssociation",
+          "when": "false"
         },
         {
           "command": "hyperMarkdown.runCell",
