@@ -297,14 +297,41 @@ body.is-pinned .hmd-breadcrumb::after {
   max-width: 100%;
 }
 
-/* An image the host would not load: its alt text, marked as a stand-in. Its
-   address is in the title. */
-.hmd-image-refused {
+/* An image the preview does not show: its alt text, its reference as the card
+   wrote it, the reason, and what the reader can do about it. */
+.hmd-image-placeholder {
   display: inline-block;
-  padding: 0 0.3em;
+  max-width: 100%;
+  padding: 0.2em 0.5em;
   border: 1px dashed var(--vscode-editorWarning-foreground, currentColor);
   border-radius: var(--hmd-radius);
+  overflow-wrap: anywhere;
+}
+
+.hmd-image-placeholder-alt {
   font-style: italic;
+}
+
+.hmd-image-placeholder-src {
+  font-family: var(--vscode-editor-font-family);
+}
+
+.hmd-image-placeholder-reason {
+  color: var(--vscode-descriptionForeground, currentColor);
+}
+
+.hmd-image-placeholder-action {
+  margin-left: 0.3em;
+}
+
+button.hmd-image-placeholder-action {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--vscode-textLink-foreground);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
 }
 
 /* -- diagrams ---------------------------------------------------------- */

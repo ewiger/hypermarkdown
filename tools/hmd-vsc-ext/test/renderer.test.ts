@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   collectAnchors,
+  explainFailedImages,
   lineForOffset,
   offsetForLine,
   patchBlocks,
@@ -184,6 +185,74 @@ describe("diagrams", () => {
   it("carries a data-line so a diagram participates in scroll sync", async () => {
     patchBlocks(container, (await ir_(card)).blocks, settings);
     expect(container.querySelector(".hmd-diagram")!.getAttribute("data-line")).toBe("3");
+  });
+});
+
+describe("an image that fails to load", () => {
+  function htmlBlocks(html: string): DocumentIR["blocks"] {
+    return [{ kind: "html", key: "p", html, span: { line: 3 } } as unknown as DocumentIR["blocks"][0]];
+  }
+
+  it("is replaced by a placeholder naming the reference the card wrote", () => {
+    explainFailedImages(container);
+    patchBlocks(
+      container,
+      htmlBlocks(
+        '<p><img src="https://file%2B.vscode-resource/ws/a.png" data-hmd-ref="img/a b.png" alt="chart"></p>',
+      ),
+      settings,
+    );
+    const image = container.querySelector("img")!;
+    image.dispatchEvent(new Event("error"));
+
+    expect(container.querySelector("img")).toBeNull();
+    const placeholder = container.querySelector<HTMLElement>(".hmd-image-placeholder")!;
+    expect(placeholder.dataset["hmdReason"]).toBe("load-failed");
+    expect(placeholder.querySelector(".hmd-image-placeholder-alt")?.textContent).toBe("chart");
+    expect(placeholder.querySelector(".hmd-image-placeholder-src")?.textContent).toBe("img/a b.png");
+    expect(placeholder.textContent).toContain("could not be loaded");
+  });
+
+  it("names the address itself when the host recorded no reference", () => {
+    explainFailedImages(container);
+    patchBlocks(container, htmlBlocks('<p><img src="https://example.org/a.png" alt=""></p>'), settings);
+    container.querySelector("img")!.dispatchEvent(new Event("error"));
+    const placeholder = container.querySelector(".hmd-image-placeholder")!;
+    expect(placeholder.querySelector(".hmd-image-placeholder-alt")?.textContent).toBe("Image");
+    expect(placeholder.querySelector(".hmd-image-placeholder-src")?.textContent).toBe(
+      "https://example.org/a.png",
+    );
+  });
+
+  it("builds the placeholder as text, so markup in the reference stays text", () => {
+    explainFailedImages(container);
+    patchBlocks(
+      container,
+      htmlBlocks('<p><img src="x.png" data-hmd-ref="&lt;b&gt;bold&lt;/b&gt;" alt="&lt;i&gt;"></p>'),
+      settings,
+    );
+    container.querySelector("img")!.dispatchEvent(new Event("error"));
+    expect(container.querySelector("b")).toBeNull();
+    expect(container.querySelector("i")).toBeNull();
+    expect(container.querySelector(".hmd-image-placeholder-src")?.textContent).toBe("<b>bold</b>");
+  });
+
+  it("stays explained when the same block is rendered again", () => {
+    explainFailedImages(container);
+    const blocks = htmlBlocks('<p><img src="x.png" alt="x"></p>');
+    patchBlocks(container, blocks, settings);
+    container.querySelector("img")!.dispatchEvent(new Event("error"));
+    patchBlocks(container, blocks, settings);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector(".hmd-image-placeholder")).not.toBeNull();
+  });
+
+  it("is tried again when the block changes", () => {
+    explainFailedImages(container);
+    patchBlocks(container, htmlBlocks('<p><img src="x.png" alt="x"></p>'), settings);
+    container.querySelector("img")!.dispatchEvent(new Event("error"));
+    patchBlocks(container, htmlBlocks('<p><img src="y.png" alt="x"></p>'), settings);
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("y.png");
   });
 });
 

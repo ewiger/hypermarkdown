@@ -14,6 +14,7 @@ import { stripSuffix } from "@hypermarkdown/core";
 import type { VaultCatalog } from "../catalog.js";
 import { PreviewController } from "./controller.js";
 import { shellFor } from "./html.js";
+import { REMOTE_IMAGES_SETTING } from "./images.js";
 
 export const VIEW_TYPE = "hyperMarkdown.previewPanel";
 
@@ -74,6 +75,14 @@ export class PreviewPanel implements vscode.Disposable {
       vscode.workspace.onDidChangeWorkspaceFolders(() => {
         panel.webview.options = webviewOptions(extensionUri);
       }),
+      // The content policy is fixed when the page loads, and the remote-images
+      // setting and workspace trust both change it. A new shell reloads the
+      // page, and the page asks for the card again, so the images are decided
+      // afresh under the new policy.
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (event.affectsConfiguration(REMOTE_IMAGES_SETTING)) this.reload(extensionUri);
+      }),
+      vscode.workspace.onDidGrantWorkspaceTrust(() => this.reload(extensionUri)),
     );
 
     PreviewPanel.panels.add(this);
@@ -135,6 +144,11 @@ export class PreviewPanel implements vscode.Disposable {
 
   togglePin(): boolean {
     return this.controller.togglePin();
+  }
+
+  /** Load the page again under the policy the settings ask for now. */
+  private reload(extensionUri: vscode.Uri): void {
+    this.panel.webview.html = shellFor(this.panel.webview, extensionUri);
   }
 
   /** Tear down every live preview, for the extension's own disposal. */

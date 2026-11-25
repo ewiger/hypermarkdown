@@ -474,6 +474,26 @@ script-src 'nonce-{nonce}';
 - `default-src 'none'` and the absence of `connect-src` mean the preview cannot
   reach the network at all (VSX-062). KaTeX fonts are bundled locally, per
   HMD-0020 §3.3, precisely so this policy can hold.
+- The policy has one explicit exception, which the user decided on 2026-11-25.
+  The setting `hyperMarkdown.preview.remoteImages` lets the preview load
+  images from `https:` addresses. The setting is off by default. When the
+  reader turns it on and the workspace is trusted, the host adds `https:` to
+  `img-src` and to no other directive. The host never adds `http:`, a
+  wildcard, or any other scheme. In an untrusted workspace the host leaves
+  `img-src` as above, even when the user's own settings turn the option on,
+  and the manifest lists the setting under `restrictedConfigurations`, so a
+  workspace's settings cannot turn it on. Changing the setting, or granting
+  trust, reloads the open previews under the new policy.
+- The preview never replaces an image with a bare broken-image icon. When the
+  host does not show an image, it writes a placeholder in its place. The
+  placeholder gives the alt text, the reference as the card wrote it, and the
+  reason: no file at the path, a file that cannot be read, a folder, a path
+  outside every workspace folder, a scheme the preview does not load, an
+  `http:` address, or a web image while remote images are off. A web image
+  that is off also offers a link that opens the address in the browser,
+  through the same path as any other link, and a button that opens the
+  setting. When an image fails to load in the webview, the renderer swaps in
+  the same placeholder, built with DOM calls and not from a string.
 - A fresh nonce MUST be generated per webview load, from
   `crypto.getRandomValues`.
 - `style-src 'unsafe-inline'` is permitted only because VS Code injects theme
