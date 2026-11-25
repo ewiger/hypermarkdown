@@ -83,12 +83,37 @@ plain block string.
 
 The card grammar, `syntaxes/hmd.tmLanguage.json`, includes the Markdown
 grammar and injects its own rules ahead of it: the links, the embeds, the
-anchors, the cell output markers, and the fence grammar. The injection is in
-the `injections` key of the card grammar, so it applies to `.hmd` files only.
-An injection is needed because a Markdown paragraph, list item or block quote
-that is open applies only its own patterns. The selector leaves out code
-spans, fenced and indented code, the frontmatter, HTML comments, and the
-guard of the fence grammar. `test/tokens.test.ts` runs the grammars through
+anchors, the cell output markers, math, and the fence grammar. The injection
+is in the `injections` key of the card grammar, so it applies to `.hmd` files
+only. An injection is needed because a Markdown paragraph, list item or block
+quote that is open applies only its own patterns. The selector leaves out
+code spans, fenced and indented code, the frontmatter, HTML comments, math,
+and the guard of the fence grammar.
+
+The grammar colours a link where the preview renders one, and the rules
+follow the core:
+
+- Math. VS Code's Markdown grammar gives math no scope, and the built-in
+  Markdown Math extension injects into `text.html.markdown` only, not into a
+  card. The card grammar therefore reads math itself, with the rule of the
+  core's math plugin (`tools/hmd-ts-core/src/parse/math.ts`). A line that is
+  only `$$` opens a block, `markup.math.block.hmd`, and the next line that is
+  only `$$` closes it. `$…$` and `$$…$$` on one line are
+  `markup.math.inline.hmd` when no space or tab follows the opening delimiter
+  or precedes the closing one. A backslash escapes the next character, so
+  `\$5` is prose. `$5 and $10` is prose too, because the second `$` follows
+  a space. A whole `[[link]]` inside math is read as one piece, because the
+  core finds links before it finds math. The preview does not render a link
+  inside math, so no link, embed or anchor is coloured there. The Markdown
+  grammar reads the `[$i$]` of `A[$i$]` as a shortcut reference link and
+  gives its text no patterns, so the card grammar takes that `[` first and
+  the math inside is coloured.
+- Raw HTML. The core renders with `html: false`, so a tag is shown as text,
+  and a link inside an HTML block, an inline tag, a `<script>` or a `<style>`
+  is rendered as a link. The grammar colours it. An HTML comment is masked
+  by the scanner, and a link inside one is not coloured.
+
+`test/tokens.test.ts` runs the grammars through
 `vscode-textmate` with VS Code's Markdown grammar from `tm-grammars`, which is
 how a change here is checked without an editor.
 

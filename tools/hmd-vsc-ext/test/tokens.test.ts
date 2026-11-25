@@ -23,7 +23,16 @@ const OWN: Record<string, string> = {
   "source.hql": "../syntaxes/hql.tmLanguage.json",
 };
 
-const BODIES = ["text.html.markdown", "source.yaml", "source.python", "source.c"];
+const BODIES = [
+  "text.html.markdown",
+  "text.html.derivative",
+  "text.html.basic",
+  "source.js",
+  "source.css",
+  "source.yaml",
+  "source.python",
+  "source.c",
+];
 
 let card: IGrammar;
 
@@ -138,6 +147,179 @@ describe("a link, from the grammar", () => {
   it("is not a link inside an HTML comment", () => {
     const tokens = tokenize("<!-- [[alpha]] -->");
     expect(tokens.some((token) => token.scopes.includes(REFERENCE))).toBe(false);
+  });
+});
+
+/** Whether any token of `tokens`, on `line` if given, is a link. */
+function hasLink(tokens: Token[], line?: number): boolean {
+  return tokens.some(
+    (token) => token.scopes.includes(REFERENCE) && (line === undefined || token.line === line),
+  );
+}
+
+/**
+ * Math, as the preview reads it (the core's math rule, `arithmatex`'s smart
+ * dollar): a `$$` line opens a block that the next `$$` line closes, and
+ * `$…$` or `$$…$$` on one line is inline math when the opening delimiter is
+ * followed, and the closing one preceded, by a character other than a space
+ * or a tab. The preview does not render a link inside math as a link.
+ */
+describe("math, from the grammar", () => {
+  const BLOCK = "markup.math.block.hmd";
+  const INLINE = "markup.math.inline.hmd";
+
+  it("is a block between two $$ lines, with no link inside", () => {
+    const tokens = tokenize("$$\na [[alpha]] b ^id\n![[beta]]\n$$");
+    expect(hasLink(tokens)).toBe(false);
+    expect(tokens.filter((token) => token.line === 1).every((token) => token.scopes.includes(BLOCK))).toBe(true);
+    expect(tokens.some((token) => token.scopes.includes("entity.name.label.hmd"))).toBe(false);
+  });
+
+  it("is a block with a blank line inside", () => {
+    expect(hasLink(tokenize("$$\na\n\n[[alpha]]\n$$"))).toBe(false);
+  });
+
+  it("is a block in a list item and in a block quote", () => {
+    expect(hasLink(tokenize("- item\n\n  $$\n  [[alpha]]\n  $$\n- next [[beta]]"), 3)).toBe(false);
+    expect(hasLink(tokenize("- item\n\n  $$\n  [[alpha]]\n  $$\n- next [[beta]]"), 5)).toBe(true);
+    expect(hasLink(tokenize("> $$\n> [[alpha]]\n> $$\n\n[[beta]]"), 1)).toBe(false);
+    expect(hasLink(tokenize("> $$\n> [[alpha]]\n> $$\n\n[[beta]]"), 4)).toBe(true);
+  });
+
+  it("is a block right after a paragraph line", () => {
+    const tokens = tokenize("para [[alpha]]\n$$\n[[beta]]\n$$");
+    expect(hasLink(tokens, 0)).toBe(true);
+    expect(hasLink(tokens, 2)).toBe(false);
+  });
+
+  it("ends at the closing $$ line, and a link after it is a link", () => {
+    const tokens = tokenize("$$\nx\n$$\n[[alpha]] right after");
+    expect(hasLink(tokens, 3)).toBe(true);
+    expect(scopesOf(tokens, "alpha")).not.toContain(BLOCK);
+  });
+
+  it("runs to the end of the card when it is not closed", () => {
+    expect(hasLink(tokenize("$$\nx\n\n[[alpha]]"))).toBe(false);
+  });
+
+  it("is not a block inside a fence", () => {
+    const tokens = tokenize("```text\n$$\n```\n\n[[alpha]]");
+    expect(hasLink(tokens, 4)).toBe(true);
+    expect(tokens.some((token) => token.scopes.includes(BLOCK))).toBe(false);
+  });
+
+  it("is inline display math on one line, with no link inside", () => {
+    const tokens = tokenize("$$a [[alpha]] b$$ then [[beta]]");
+    expect(scopesOf(tokens, "beta")).toContain(REFERENCE);
+    expect(tokens.some((token) => token.text.includes("alpha") && token.scopes.includes(REFERENCE))).toBe(false);
+  });
+
+  it("is inline math, with no link inside", () => {
+    const tokens = tokenize("Inline $a [[alpha]] b$ end, and $x$ [[beta]].");
+    expect(scopesOf(tokens, "beta")).toContain(REFERENCE);
+    expect(tokens.some((token) => token.text.includes("alpha") && token.scopes.includes(REFERENCE))).toBe(false);
+    expect(scopesOf(tokens, "x").join(" ")).toContain(INLINE);
+  });
+
+  it("is inline math in a list item, a block quote and a heading", () => {
+    for (const source of ["- $a [[alpha]]$", "> $a [[alpha]]$", "## $a [[alpha]]$"]) {
+      expect(hasLink(tokenize(source)), source).toBe(false);
+    }
+  });
+
+  it("takes a whole link inside and closes after it", () => {
+    expect(hasLink(tokenize("$x [[alpha]]$"))).toBe(false);
+    // The preview reads the link first, so the `$` inside it closes nothing.
+    expect(hasLink(tokenize("$a [[alpha$ b]] c"))).toBe(true);
+  });
+
+  it("leaves prose about money alone", () => {
+    const tokens = tokenize("$5 and [[alpha]] $10");
+    expect(scopesOf(tokens, "alpha")).toContain(REFERENCE);
+    expect(tokens.some((token) => token.scopes.join(" ").includes("markup.math"))).toBe(false);
+    expect(hasLink(tokenize("I have $2.00, Bob has 3$ and [[alpha]]."))).toBe(true);
+  });
+
+  it("is math when a money amount meets a closing dollar, as in the preview", () => {
+    expect(hasLink(tokenize("$5 and [[alpha]] costs$ more"))).toBe(false);
+  });
+
+  it("is not math after an escaped dollar", () => {
+    expect(hasLink(tokenize("\\$a [[alpha]] b$"))).toBe(true);
+  });
+
+  it("is not math with a space inside a delimiter", () => {
+    expect(hasLink(tokenize("$ a [[alpha]] b$"))).toBe(true);
+    expect(hasLink(tokenize("$a [[alpha]] $"))).toBe(true);
+    expect(hasLink(tokenize("$$ a [[alpha]] b$$"))).toBe(true);
+  });
+
+  it("is not math across a line break", () => {
+    expect(hasLink(tokenize("$a\n[[alpha]] b$"))).toBe(true);
+  });
+
+  it("is not math inside a code span", () => {
+    const tokens = tokenize("`$a` [[alpha]] `b$`");
+    expect(hasLink(tokens)).toBe(true);
+    expect(tokens.some((token) => token.scopes.join(" ").includes("markup.math"))).toBe(false);
+  });
+
+  it("is inline math in brackets and in the text of a Markdown link", () => {
+    const tokens = tokenize("A[$i$] and [see $x$](u) and [$y [[alpha]]$]");
+    expect(scopesOf(tokens, "i").join(" ")).toContain(INLINE);
+    expect(scopesOf(tokens, "x").join(" ")).toContain(INLINE);
+    expect(hasLink(tokens)).toBe(false);
+    expect(scopesOf(tokenize("[label][ref]"), "label")).toContain("string.other.link.title.markdown");
+  });
+
+  it("is not math across the cells of a table", () => {
+    expect(hasLink(tokenize("| $a | [[alpha]] b$ |\n|---|---|"))).toBe(true);
+  });
+
+  it("skips an escaped dollar inside", () => {
+    expect(hasLink(tokenize("$a \\$ [[alpha]]$"))).toBe(false);
+  });
+});
+
+/**
+ * Raw HTML, as the preview reads it: the core renders with `html: false`, so
+ * a tag is escaped and shown as text, and a link around it, inside it, or
+ * inside an HTML block is a link. An HTML comment is masked by the scanner,
+ * and a link inside one is not.
+ */
+describe("a link and raw HTML, from the grammar", () => {
+  it("is a link inside an HTML block", () => {
+    const tokens = tokenize("<div>\n[[alpha]] in a div\n</div>\n\n[[beta]] after");
+    expect(scopesOf(tokens, "alpha")).toContain(REFERENCE);
+    expect(scopesOf(tokens, "beta")).toContain(REFERENCE);
+  });
+
+  it("is a link inside a one-line HTML block", () => {
+    expect(scopesOf(tokenize("<div>[[alpha]]</div>"), "alpha")).toContain(REFERENCE);
+  });
+
+  it("is a link inside an inline tag", () => {
+    expect(scopesOf(tokenize("text <span>[[alpha]]</span> more"), "alpha")).toContain(REFERENCE);
+  });
+
+  it("is a link on the line after an HTML block", () => {
+    const tokens = tokenize("<div>\n</div>\n[[alpha]] next line");
+    expect(scopesOf(tokens, "alpha")).toContain(REFERENCE);
+  });
+
+  it("is a link inside a script or style block", () => {
+    expect(hasLink(tokenize("<script>\nlet a = '[[alpha]]';\n</script>"))).toBe(true);
+    expect(hasLink(tokenize("<style>\n/* [[alpha]] */\n</style>"))).toBe(true);
+  });
+
+  it("is not a link inside an HTML comment", () => {
+    expect(hasLink(tokenize("<!--\n[[alpha]]\n-->\n\n[[beta]]"), 1)).toBe(false);
+    expect(hasLink(tokenize("text <!-- [[alpha]] --> more"))).toBe(false);
+  });
+
+  it("is not math inside an HTML comment", () => {
+    const tokens = tokenize("<!-- $$ -->\n[[alpha]]");
+    expect(hasLink(tokens, 1)).toBe(true);
   });
 });
 
