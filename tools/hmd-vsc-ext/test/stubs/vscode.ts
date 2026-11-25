@@ -5,6 +5,8 @@
  * than this belongs in the integration suite, not here.
  */
 
+import { posix } from "node:path";
+
 /**
  * A working emitter, not a no-op.
  *
@@ -90,8 +92,9 @@ export class Uri {
     return new Uri(value.slice(0, cut), decodeURIComponent(value.slice(cut + 3)));
   }
 
+  /** Normalised, as the editor's own is: `..` steps out of a folder. */
   static joinPath(base: { scheme?: string; path: string }, ...parts: string[]): Uri {
-    return new Uri(base.scheme ?? "file", [base.path, ...parts].join("/"));
+    return new Uri(base.scheme ?? "file", posix.normalize([base.path, ...parts].join("/")));
   }
 
   get fsPath(): string {
@@ -150,6 +153,7 @@ export const workspace = {
     new FileSystemWatcherStub(),
   onDidChangeTextDocument: (_listener: unknown) => ({ dispose: () => undefined }),
   onDidCloseTextDocument: (_listener: unknown) => ({ dispose: () => undefined }),
+  onDidChangeWorkspaceFolders: (_listener: unknown) => ({ dispose: () => undefined }),
 };
 
 /** Every `createWebviewPanel` call, so a test can assert where a tab landed. */
@@ -157,6 +161,7 @@ export interface CreatedPanel {
   viewType: string;
   title: string;
   showOptions: { viewColumn: number; preserveFocus?: boolean };
+  options: unknown;
   panel: WebviewPanelStub;
 }
 
@@ -238,7 +243,7 @@ export const window = {
     viewType: string,
     title: string,
     showOptions: { viewColumn: number; preserveFocus?: boolean },
-    _options?: unknown,
+    options?: unknown,
   ): WebviewPanelStub => {
     const panel = new WebviewPanelStub(title);
     // VS Code resolves Active/Beside to a concrete group; the stub resolves
@@ -247,7 +252,7 @@ export const window = {
       showOptions.viewColumn > 0
         ? showOptions.viewColumn
         : (window.tabGroups.activeTabGroup?.viewColumn ?? 1);
-    createdPanels.push({ viewType, title, showOptions, panel });
+    createdPanels.push({ viewType, title, showOptions, options, panel });
     return panel;
   },
 };
