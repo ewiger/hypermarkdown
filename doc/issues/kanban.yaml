@@ -23,8 +23,8 @@ board:
     { name: "done", description: "Issues that have been completed." }
   ]
   # One counter per stream, because the numbering is split (see the header):
-  # the Python line's next issue is 0027, the editor line's is 0119.
-  last_id: 118 # highest assigned overall; per stream — Python 26, editor 118
+  # the Python line's next issue is 0027, the editor line's is 0120.
+  last_id: 119 # highest assigned overall; per stream — Python 26, editor 119
   items:
     backlog:
       - id: "0026"
@@ -54,6 +54,9 @@ board:
       - id: "0106"
         title: "There is no way to search the wiki from the preview"
         file: 0106-search-the-wiki-from-the-preview.hmd
+      - id: "0119"
+        title: "The extension goes quiet without saying why: a Doctor command"
+        file: 0119-a-doctor-command-for-the-extension.hmd
     todo:
       - id: "0019"
         title: "Review lexical compatibility with CommonMark"

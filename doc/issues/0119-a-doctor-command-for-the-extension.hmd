@@ -1,0 +1,89 @@
+# 0119 — The extension goes quiet without saying why: a Doctor command
+
+**Column**: backlog
+**Opened**: 2026-11-25
+**Related**: [the extension's tracker](../status/vsc-ext.hmd), [the vault-not-found card](archive/0116-initialize-a-vault-from-the-editor.hmd)
+
+## The problem
+
+After the update to 0.7.0, the ⚡ preview button was missing from the editor
+title bar of a `.hmd` file. The link colours, hover, **Go to Definition** and
+the **Run HQL Cell** lens were missing too. The extension was installed and
+had activated, and the log held no error.
+
+The cause was one line in the user's `settings.json`:
+
+```json
+"files.associations": {
+    "*.hmd": "markdown"
+}
+```
+
+The line dates from the time the extension had no grammar. It makes VS Code
+open a card with the language id `markdown`, and not `hmd`. Two facts then
+combine:
+
+- **Everything the extension adds to an editor is keyed on the language id
+  `hmd`**: the grammar, the language server's document selector, the code
+  lens, and the check that reports *vault not found* when a card is opened.
+- **The ⚡ button shows on `hyperMarkdown.hasRoot || editorLangId == hmd`.**
+  `hasRoot` is set at start-up from the workspace folder alone. A vault below
+  it, such as `doc/.hmd/`, is loaded only when a card with the language id
+  `hmd` is opened. With the association in place that never happens, so both
+  halves of the condition are false.
+
+Nothing reports any of this. The user sees an extension that does nothing.
+
+## The fix for a user, today
+
+Remove the `*.hmd` entry from `files.associations`, in the user settings and
+in the workspace settings, and reload the window.
+
+## The solution
+
+Three parts, smallest first.
+
+1. **The button reads the file name, not the language id.** Add
+   `resourceExtname == .hmd` to the `when` clause of the button and of the
+   preview commands. The preview then opens on a card whatever language id
+   the editor gave it, and the preview is where the extension can say what
+   is wrong.
+2. **A warning when a card opens with another language id.** When the active
+   editor holds a file whose name ends in `.hmd` and whose language id is not
+   `hmd`, say so once per session, name the setting that causes it, and offer
+   two buttons: **Remove the Association**, which edits the setting at the
+   scope that holds it, and **Run Doctor**.
+3. **HyperMarkDown: Doctor**, a command (`hyperMarkdown.doctor`) beside
+   **Rebuild Index**. It runs every check below and prints one line for each:
+   the check, the result, and the fix when there is one. A fix that the
+   extension can apply is a button or a link in the report.
+
+## What Doctor checks
+
+| Check | Passes when | Fix offered |
+| --- | --- | --- |
+| Language id | The active `.hmd` file has the language id `hmd`, and no `files.associations` entry at any scope maps a pattern that matches `.hmd` to another language | Remove the entry |
+| Vault | A vault claims the active card. The report names the vault and its namespace root | **Initialize Vault…** |
+| Vault configuration | `.hmd/config.toml` is read without an error. A refused configuration, such as one that still sets `wiki`, is quoted with its message | Open the file |
+| Workspace trust | The workspace is trusted. In an untrusted one, cells and the language server are off, and the report says so | **Manage Workspace Trust** |
+| Language server | `hyperMarkdown.languageServer.enabled` is on, `hmd-lsp` was found, and it is running. The report says where it was found (the setting, the build, or `PATH`) and its version | Open the setting |
+| Semantic highlighting | `editor.semanticHighlighting.enabled` is not turned off for `hmd`, so the server's colours show | Open the setting |
+| `hql` | The program that runs cells was found. The report gives its path and version | Open `hyperMarkdown.hql.path` |
+| `d2` | The program that draws diagrams was found. The report gives its path and version | Open `hyperMarkdown.diagram.d2Path` |
+| Versions | Always passes. The report states the version of the extension, of VS Code, and the platform of the build | — |
+
+The report is a read-only document, so it can be copied whole into a bug
+report.
+
+## Done when
+
+- The ⚡ button shows on a `.hmd` file that has the language id `markdown`,
+  in a workspace whose vault is not at the workspace folder.
+- Opening such a file shows the warning once, and **Remove the Association**
+  removes the entry and the file gets the language id `hmd` without a reload.
+- **HyperMarkDown: Doctor** is in the Command Palette, runs in a workspace
+  with no vault and in an untrusted one, and reports every row of the table.
+- Each check is a function with a unit test for its passing and its failing
+  result.
+- The extension's `README.md` has a short troubleshooting section that names
+  the command and the association.
