@@ -81,6 +81,17 @@ plain block string.
 `test/d2.test.ts` tokenizes a `.d2` file and a card with `d2` fences through
 `vscode-textmate` and `vscode-oniguruma`, the tokenizer VS Code uses.
 
+The card grammar, `syntaxes/hmd.tmLanguage.json`, includes the Markdown
+grammar and injects its own rules ahead of it: the links, the embeds, the
+anchors, the cell output markers, and the fence grammar. The injection is in
+the `injections` key of the card grammar, so it applies to `.hmd` files only.
+An injection is needed because a Markdown paragraph, list item or block quote
+that is open applies only its own patterns. The selector leaves out code
+spans, fenced and indented code, the frontmatter, HTML comments, and the
+guard of the fence grammar. `test/tokens.test.ts` runs the grammars through
+`vscode-textmate` with VS Code's Markdown grammar from `tm-grammars`, which is
+how a change here is checked without an editor.
+
 ## Test
 
 ```bash

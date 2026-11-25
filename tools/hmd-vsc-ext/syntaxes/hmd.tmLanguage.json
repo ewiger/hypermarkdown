@@ -4,18 +4,25 @@
   "scopeName": "source.hmd",
   "patterns": [
     { "include": "#frontmatter" },
-    { "include": "#embed" },
-    { "include": "#wikilink" },
-    { "include": "#anchor" },
-    { "include": "#cell-output" },
-    { "include": "source.hmd.fences" },
     { "include": "text.html.markdown" }
   ],
+  "injections": {
+    "L:source.hmd -markup.fenced_code -markup.inline.raw -markup.raw -meta.embedded -meta.fence.guard -comment": {
+      "comment": "The card's own rules, ahead of the Markdown grammar's at every place it reads text: the top level, a paragraph, a heading, a list item, and a block quote. Once a Markdown rule is open only its own patterns apply, and an injection is the one way in. Code spans, fenced and indented code, the frontmatter and HTML comments stay out, and so does the guard of the fence grammar, which takes no text and would match again inside itself.",
+      "patterns": [
+        { "include": "#cell-output" },
+        { "include": "source.hmd.fences" },
+        { "include": "#embed" },
+        { "include": "#wikilink" },
+        { "include": "#anchor" }
+      ]
+    }
+  },
   "repository": {
     "cell-output": {
       "comment": "The markers around the output a cell wrote: <!-- hql:output id=books hash=… status=ok --> and <!-- /hql:output -->.",
       "name": "comment.block.html meta.cell-output.marker.hmd",
-      "match": "^\\s*(<!--)\\s*(/?hql:output)\\b([^>]*?)\\s*(-->)\\s*$",
+      "match": "(?:^|\\G)\\s*(<!--)\\s*(/?hql:output)\\b([^>]*?)\\s*(-->)\\s*$",
       "captures": {
         "1": { "name": "punctuation.definition.comment.html" },
         "2": { "name": "keyword.other.cell-output.hmd" },
