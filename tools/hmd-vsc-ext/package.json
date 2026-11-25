@@ -213,7 +213,7 @@
       "editor/title": [
         {
           "command": "hyperMarkdown.openPreview",
-          "when": "hyperMarkdown.hasRoot || editorLangId == hmd",
+          "when": "hyperMarkdown.hasRoot || editorLangId == hmd || resourceExtname == .hmd",
           "group": "navigation@1"
         },
         {
@@ -225,11 +225,11 @@
       "commandPalette": [
         {
           "command": "hyperMarkdown.openPreview",
-          "when": "hyperMarkdown.hasRoot || editorLangId == hmd"
+          "when": "hyperMarkdown.hasRoot || editorLangId == hmd || resourceExtname == .hmd"
         },
         {
           "command": "hyperMarkdown.openPreviewToSide",
-          "when": "hyperMarkdown.hasRoot || editorLangId == hmd"
+          "when": "hyperMarkdown.hasRoot || editorLangId == hmd || resourceExtname == .hmd"
         },
         {
           "command": "hyperMarkdown.initVault",
