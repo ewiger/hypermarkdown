@@ -26,14 +26,21 @@ against
 - **HyperMarkDown: Doctor.** The command checks the things that make the
   extension go quiet: the card's language id, the vault and its configuration,
   workspace trust, the language server, semantic highlighting, `hql`, and
-  `d2`. It writes one line per check in a read-only report, offers a fix for
-  each failure, and states the versions, so the report can be copied into a
-  bug report whole.
+  `d2`. Each check is Passed, Warning, Failed, Information, or Skipped. A
+  Failed or Warning line says what failed, why it matters, and how to resolve
+  it, with a button when the extension can apply the fix. The report is a
+  read-only document that states the versions, so it can be copied into a bug
+  report whole. In an untrusted workspace the Doctor starts no program.
 - **A warning when a card opens as another language.** A `files.associations`
   entry that maps `*.hmd` to `markdown` turned off the grammar, the language
   server, and the cell lenses without a word. The extension now says so once
-  per session, names the setting and its scope, and offers **Remove the
-  Association**, which takes effect without a reload.
+  per session and names the setting and its scope.
+- **HyperMarkDown: Open .hmd Files as HyperMarkDown**, in the Command
+  Palette. It lists each association it will change, writes only after you
+  confirm, keeps every other entry, and takes effect without a reload.
+- **Remote images, when you ask for them.** The setting
+  `hyperMarkdown.preview.remoteImages`, off by default, lets the preview load
+  `https:` images in a trusted workspace. It never allows `http:`.
 - **D2 is coloured in the editor.** A `d2` or `d2#show` fence and a `.d2`
   file are coloured with Terrastruct's D2 grammar, which the extension now
   carries, so no second extension is needed.
@@ -43,17 +50,22 @@ against
 - **The ⚡ preview button shows on every `.hmd` file**, whatever language id
   the editor gave it.
 - **A relative image shows in the preview.** `![chart](chart.png)` is read
-  from the card's own folder, and from the embedded card inside an embed. An
-  image outside the workspace, or under a scheme other than `http`, `https`,
-  and `data:`, is refused and shows its alt text.
+  from the card's own folder, and from the embedded card inside an embed.
+- **No image is an unexplained broken icon.** An image the preview does not
+  show is replaced by its alt text, the reference as the card wrote it, and
+  the reason: no file at the path, a file that cannot be read, a path outside
+  the workspace, a scheme the preview does not load, or remote images being
+  off.
 - **Links and cells are coloured inside a paragraph, a list, and a quote.** A
   link in the middle of a sentence was coloured as a Markdown reference, and a
-  cell inside a list item or a block quote was not coloured at all.
-- **Create Missing Card accepts a relative link.** `[[./x]]` and `[[../x]]`
-  create the card where the link will find it, a folder target creates that
-  folder's `index.hmd`, and a target above the namespace root is refused. An
-  existing file is never written to; before, creating a card that already
-  existed added a heading to its top.
+  cell inside a list item or a block quote was not coloured at all. A link
+  inside math is no longer coloured, since the preview draws it as math.
+- **Create Missing Card accepts a relative link, and opens what exists.**
+  `[[./x]]` and `[[../x]]` create the card where the link will find it, and a
+  folder target creates that folder's `index.hmd`. A link that already
+  resolves opens its card and writes nothing. An ambiguous link names its
+  candidates, and a target above the namespace root is refused. Before, asking
+  for a card that already existed added a heading to its top.
 
 ## [0.7.0] — 2026-11-25
 

@@ -70,10 +70,37 @@ Three parts, smallest first.
 | Semantic highlighting | `editor.semanticHighlighting.enabled` is not turned off for `hmd`, so the server's colours show | Open the setting |
 | `hql` | The program that runs cells was found. The report gives its path and version | Open `hyperMarkdown.hql.path` |
 | `d2` | The program that draws diagrams was found. The report gives its path and version | Open `hyperMarkdown.diagram.d2Path` |
-| Versions | Always passes. The report states the version of the extension, of VS Code, and the platform of the build | — |
+| Versions | Always Information. The report states the version of the extension, of VS Code, and the platform of the build | — |
 
 The report is a read-only document, so it can be copied whole into a bug
 report.
+
+## Outcomes
+
+Decided on 2026-11-25. Every check ends in one of five outcomes:
+
+| Outcome | Meaning |
+| --- | --- |
+| Passed | The component works correctly |
+| Warning | Optional functionality is unavailable or degraded |
+| Failed | Expected functionality is broken |
+| Information | The state is a valid one for the editor to be in |
+| Skipped | The check cannot or must not be performed |
+
+A Failed or a Warning result states what failed, why it matters, and how to
+resolve it, and offers a fix when the extension can apply one safely. The
+result type requires the three statements, so a check cannot leave one out.
+
+- **In an untrusted workspace the Doctor starts no program.** The checks of
+  `hql`, `d2`, and the language server are Skipped, and say why.
+- **No vault and no open card is Information.** A card that is open and
+  claimed by no vault is Failed, because the extension cannot read it.
+- **An untrusted workspace is Information**, so the Doctor never presses the
+  reader to trust one.
+- **The repair is a command in the Command Palette**, **HyperMarkDown: Open
+  .hmd Files as HyperMarkDown**. It lists each entry it will change and the
+  settings that hold it, and writes only after the reader confirms. Every
+  other entry of `files.associations` is kept.
 
 ## Done when
 

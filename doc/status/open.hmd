@@ -75,11 +75,11 @@ the board, in the order this view lists them.
 <!-- hql:output hash=5a4227e6b146 status=ok -->
 | state   | rows |
 | ------- | ---- |
-| doing   | 7    |
+| doing   | 9    |
 | todo    | 28   |
 | blocked | 3    |
 | backlog | 15   |
-| parked  | 3    |
+| parked  | 2    |
 <!-- /hql:output -->
 
 ## Rows
@@ -102,8 +102,10 @@ Every open row, `doing` first, then `todo`, `blocked`, `backlog` and
 | doing   | Colour a `d2` listing in the editor.                                                               | [vsc-ext](vsc-ext.hmd)     |
 | doing   | Colour a fence nested in a list or a quote.                                                        | [vsc-ext](vsc-ext.hmd)     |
 | doing   | Colour a link inside a paragraph from the grammar.                                                 | [vsc-ext](vsc-ext.hmd)     |
+| doing   | Automate the by-hand checks.                                                                       | [vsc-ext](vsc-ext.hmd)     |
 | doing   | Create the card a relative link points at.                                                         | [vsc-ext](vsc-ext.hmd)     |
 | doing   | Say why the extension went quiet.                                                                  | [vsc-ext](vsc-ext.hmd)     |
+| doing   | The integration suite                                                                              | [vsc-ext](vsc-ext.hmd)     |
 | todo    | Property-based tests of the resolver's claims, over generated vaults.                              | [hmd](hmd.hmd)             |
 | todo    | Draw only diagram cells in the site build.                                                         | [hmd](hmd.hmd)             |
 | todo    | Draw Mermaid diagrams in the site build                                                            | [hmd](hmd.hmd)             |
@@ -114,6 +116,7 @@ Every open row, `doing` first, then `todo`, `blocked`, `backlog` and
 | todo    | Specify the Extended Markdown syntax.                                                              | [lang](lang.hmd)           |
 | todo    | Validate the grammar, a release requirement for 0.1.                                               | [lang](lang.hmd)           |
 | todo    | Review lexical compatibility with CommonMark.                                                      | [lang](lang.hmd)           |
+| todo    | Decide whether a link inside math is a link.                                                       | [lang](lang.hmd)           |
 | todo    | Accept Mermaid as a diagram language on par with D2.                                               | [lang](lang.hmd)           |
 | todo    | Go to a heading or a block.                                                                        | [lsp](lsp.hmd)             |
 | todo    | Tokens for block anchors and frontmatter.                                                          | [lsp](lsp.hmd)             |
@@ -129,7 +132,6 @@ Every open row, `doing` first, then `todo`, `blocked`, `backlog` and
 | todo    | Recognise diagram cells.                                                                           | [ts-core](ts-core.hmd)     |
 | todo    | Recognise a `mermaid#show` fence as a diagram.                                                     | [ts-core](ts-core.hmd)     |
 | todo    | Colour the listings in the preview.                                                                | [vsc-ext](vsc-ext.hmd)     |
-| todo    | Automate the by-hand checks.                                                                       | [vsc-ext](vsc-ext.hmd)     |
 | todo    | Diagram cells in the preview.                                                                      | [vsc-ext](vsc-ext.hmd)     |
 | todo    | Draw Mermaid diagrams in the preview                                                               | [vsc-ext](vsc-ext.hmd)     |
 | blocked | Redirect the retired domain                                                                        | [hmd](hmd.hmd)             |
@@ -152,5 +154,4 @@ Every open row, `doing` first, then `todo`, `blocked`, `backlog` and
 | backlog | Filter the graph by namespace and tag                                                              | [vsc-ext](vsc-ext.hmd)     |
 | parked  | Rename the package inside the parked integration suite                                             | [hmd](hmd.hmd)             |
 | parked  | A Lean model of resolution and embed expansion.                                                    | [lang](lang.hmd)           |
-| parked  | The integration suite                                                                              | [vsc-ext](vsc-ext.hmd)     |
 <!-- /hql:output -->

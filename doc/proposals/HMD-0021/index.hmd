@@ -458,7 +458,8 @@ its arrival is additive:
 ### 11. Webview hardening
 
 - The webview is created with `enableScripts: true`, `localResourceRoots`
-  limited to the extension's own `media/` directory, and `retainContextWhenHidden`
+  limited to the extension's own `media/` directory and the workspace folders,
+  so that a card's relative image can load, and `retainContextWhenHidden`
   **off** — state is rehydrated from a `render` message instead, because
   retaining context costs memory in every window for the whole session.
 - The content security policy is pinned:

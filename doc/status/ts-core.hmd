@@ -60,6 +60,7 @@ subscript, and LaTeX environments written without dollar signs.
 
 | Status | Defect | Symptom | References |
 | --- | --- | --- | --- |
+| todo | **A link inside math shows a placeholder in the rendered formula.** The core replaces each `[[…]]` with a placeholder before markdown-it runs and swaps it back afterwards. Inside math, KaTeX splits the placeholder into one span per letter, so the swap never finds it | `$a [[x]] b$`, and the same in display math, renders the text `xHMDxREFx0xENDx` inside the formula. Found while the extension's grammar was taught to leave math alone; not yet covered by a test | [[hmd-0020#3-3-free-syntax]] |
 
 ## Limitations (known gaps)
 
