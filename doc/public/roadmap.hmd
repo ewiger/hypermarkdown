@@ -7,6 +7,14 @@ nav:
 
 ## News and updates
 
+**2026-11-30 — VS Code extension 0.8.0, `hmd` 0.6.0, `@hypermarkdown/core`
+0.5.0.** Mermaid is drawn. A fence that opens `mermaid#show` or `d2#show` is a
+diagram cell: the preview shows the drawing, keeps the source behind **Code**,
+and redraws as you type, with zoom buttons on every drawing. The site build
+draws the same cells. The extension also gains **HyperMarkDown: Doctor**, which
+checks the setup and says how to fix what it finds, and the preview now shows
+relative images and explains every image it does not show.
+
 **2026-11-25 — VS Code extension 0.7.0.** HQL is highlighted, in a `.hql`
 file and in a cell. A cell in another language, such as `python#eval`, is
 coloured as that language, and a fence may name any language GitHub knows. The
@@ -78,11 +86,11 @@ type; the preview needs no Python.
 | | Version | Install from |
 | --- | --- | --- |
 | **HyperMarkDown**, the language | 0.1.1 | [specification](../wiki/hmd-lang-spec.hmd) |
-| **`hmd`** — CLI, library, MkDocs plugin | 0.5.1 | [PyPI](https://pypi.org/project/hypermarkdown/) |
-| **`@hypermarkdown/core`** — TypeScript | 0.4.0 | [npm](https://www.npmjs.com/package/@hypermarkdown/core) |
+| **`hmd`** — CLI, library, MkDocs plugin | 0.6.0 | [PyPI](https://pypi.org/project/hypermarkdown/) |
+| **`@hypermarkdown/core`** — TypeScript | 0.5.0 | [npm](https://www.npmjs.com/package/@hypermarkdown/core) |
 | **`hypermarkdown`** — Rust resolver | 0.3.0 | [crates.io](https://crates.io/crates/hypermarkdown) |
 | **`hmd-semantics`** — semantic index | 0.2.0 | [PyPI](https://pypi.org/project/hypermarkdown-semantics/) |
-| **`hmd-vsc-ext`** — VS Code | 0.7.0 | [Marketplace](https://marketplace.visualstudio.com/items?itemName=hypermarkdown.hmd), [Open VSX](https://open-vsx.org/extension/hypermarkdown/hmd) |
+| **`hmd-vsc-ext`** — VS Code | 0.8.0 | [Marketplace](https://marketplace.visualstudio.com/items?itemName=hypermarkdown.hmd), [Open VSX](https://open-vsx.org/extension/hypermarkdown/hmd) |
 | **`hql`** — the Hyper Query Language | 0.8.0 | [crates.io](https://crates.io/crates/hql), [releases](https://github.com/ewiger/hql/releases) |
 
 The **HMD language specification** versions independently of the tools, and

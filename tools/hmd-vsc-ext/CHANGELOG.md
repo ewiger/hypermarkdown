@@ -21,6 +21,8 @@ against
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-11-30
+
 ### Added
 
 - **Diagram cells.** A fence that opens `d2#show` or `mermaid#show` is a
@@ -527,7 +529,8 @@ built yet, and the flag comes off when they are.
   card being published and never warns about a public card linking to a private
   one.
 
-[Unreleased]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.6.1...HEAD
+[Unreleased]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.8.0...HEAD
+[0.8.0]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.7.0...vsc-ext-v0.8.0
 [0.6.1]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.6.0...vsc-ext-v0.6.1
 [0.7.0]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.6.1...vsc-ext-v0.7.0
 [0.6.0]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.5.2...vsc-ext-v0.6.0

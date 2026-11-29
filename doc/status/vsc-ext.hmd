@@ -29,9 +29,11 @@ embeds in [`ts-core.hmd`](ts-core.hmd), the Rust resolver in
 
 ## Status
 
-**`0.7.0` is released to both galleries, and cards are notebooks.** It
-colours HQL and cells in any language, and its build carries the language
-server. The
+**`0.8.0` is released to both galleries, and cards are notebooks.** It
+draws Mermaid and D2 diagram cells, and its build carries the Mermaid
+renderer. It has a Doctor command, and it explains every image the preview
+does not show. 0.7.0 colours HQL and cells in any language, and carries the
+language server. The
 extension reads cards through the core it embeds, so it conforms to
 HyperMarkDown 0.1.0 as far as that core does — every rule but the publication
 model. 0.6.0, released on 2026-11-25, carries the 0.1 rules, and 0.6.1, the
@@ -102,7 +104,7 @@ preview, and the placeholders in a theme.
 | doing | **Say why the extension went quiet.** A `files.associations` entry that maps `*.hmd` to another language turned off the grammar, the language server, the code lens, and the ⚡ button, and nothing said so. The button now shows on any `.hmd` file, and a card opened with another language id raises a warning once per session. **HyperMarkDown: Open .hmd Files as HyperMarkDown**, in the Command Palette, lists what it will change, writes only after the reader confirms, and keeps every other entry. **HyperMarkDown: Doctor** reports each check as Passed, Warning, Failed, Information, or Skipped, explains every Failed and Warning result, and starts no program in an untrusted workspace [issue 0119] | Unit-tested, and run in a real VS Code by the integration suite in a vault, with no vault, with the association, and untrusted. The look of the report and its buttons is the by-hand part [`src/doctor/`] | — |
 | blocked | **Drop the mask.** Before handing a card to HQL the extension renames a bare `hql` fence to `txt` and marks an `hql#query` fence `hidden`, because `hql render` runs bare `hql` fences as cells and writes outputs for queries, and this format says they are a listing and a hidden cell. Unblocks when HQL adopts both rules | One function and its call [`src/hql/engine.ts`, `maskForHql`] | [[hmd-0026#the-divergence-with]] |
 | blocked | **Name the HQL project and import `hmd` on the command line.** HQL's record of projects and vaults has a host pass the project it resolved, `--project <dir>`, and inject `--import hmd`. The extension passes neither: `hql render` imports `hmd` and selects the project itself, and the HQL the toolchain pins predates both flags and refuses an option it does not know. Unblocks when the toolchain pins an HQL release that has them | One argument list [`src/hql/engine.ts`, `run`] | [[hmd-0026#running-a-cell]] |
-| doing | **The integration suite** under `@vscode/test-electron` 3.1.0, which finds the macOS `Code` executable that parked the old attempt. Six suites (a vault, an association, no vault, an untrusted workspace, and remote images on in a trusted and in an untrusted one) each run in a fresh VS Code window, with `npm run -w tools/hmd-vsc-ext test:integration`. They watch the processes the extension starts, so they show that an untrusted workspace starts none | 42 tests pass on macOS against VS Code 1.148. The CI job on Linux under a virtual display is written and has not run, and the macOS and Windows jobs are allowed to fail until they have. It downloads about 370 MB on first run, so it is not in `npm test` | [[hmd-0021#12-packaging-and-ci]] |
+| doing | **The integration suite** under `@vscode/test-electron` 3.1.0, which finds the macOS `Code` executable that parked the old attempt. Six suites (a vault, an association, no vault, an untrusted workspace, and remote images on in a trusted and in an untrusted one) each run in a fresh VS Code window, with `npm run -w tools/hmd-vsc-ext test:integration`. They watch the processes the extension starts, so they show that an untrusted workspace starts none | 42 tests pass against VS Code 1.148, and in CI on Linux under a virtual display, on macOS, and on Windows. The macOS and Windows jobs are still allowed to fail. It downloads about 370 MB on first run, so it is not in `npm test` | [[hmd-0021#12-packaging-and-ci]] |
 | todo | **Turn a plain `d2` fence into code in the preview.** It still draws, without the cell layout, beside the `d2#show` cell | Lands together with the core's change and the rewrite of this repository's `d2` fences, or the book loses its diagrams | [[hmd-0030#deployment-activation]] |
 | todo | **The Doctor checks `merman-cli`.** It checks `hql` and `d2`, and a Mermaid cell that is not drawn for want of its renderer gets no line in the report | The two landed on separate branches. The probe that finds `d2` finds `merman-cli` in the same order | [[hmd-0034]] |
 | backlog | **Show All Diagrams**, for a card, the way Run has Run All | An open question of the record, not yet asked for | [[hmd-0030#open-questions]] |
@@ -134,7 +136,7 @@ preview, and the placeholders in a theme.
   `merman-cli` 0.11.0 in `toolchain/bin/`, from toolchain 0.7.0, so a Mermaid
   cell draws on a fresh install. The release workflow checks each VSIX for it,
   and CI sets `MERMAN_BIN` so the engine's tests run against the real binary.
-  Each platform build grows by about 26 MiB; unreleased
+  Each platform build grows by about 26 MiB; released in 0.8.0
   [[hmd-0034#where-the-renderer-comes-from]].
 - **Diagram cells in the preview** — a `d2#show` or `mermaid#show` fence is
   drawn like an `hql#eval` cell: the drawing first, the source behind Code,
@@ -143,21 +145,21 @@ preview, and the placeholders in a theme.
   marked stale, with the reason under it, and Show draws it again. Show is
   offered inside an embed, and nothing is written into the card. A **Show
   diagram** code lens sits above each cell, and the command *Show Diagram*
-  draws the cell under the cursor; unreleased [[hmd-0030]].
+  draws the cell under the cursor; released in 0.8.0 [[hmd-0030]].
 - **Zoom on a diagram** — every drawing, in D2 and in Mermaid, has three
   small buttons at its top right edge: smaller, the current size, which
   resets it, and larger. Zoom moves in steps of 1.25 between 25% and 800%, a
   zoomed drawing scrolls inside its own box, and a cell keeps its zoom when
-  its source is edited; unreleased.
+  its source is edited; released in 0.8.0.
 - **A diagrams example vault** — `examples/diagrams`, opened with
   `npm run example:diagrams`: the same picture in both languages, a listing, a
-  Mermaid gallery, and a cell in each state; unreleased.
+  Mermaid gallery, and a cell in each state; released in 0.8.0.
 - **Mermaid diagrams in the preview** — a `mermaid#show` cell is drawn by
   `merman-cli`, a native renderer with no browser, found by the
   `hyperMarkdown.diagram.mermaidPath` setting, then in the build's toolchain
   directory, then on `PATH`. It shares the cache, the 64 KiB and 2 s bounds,
   and the `data:` image delivery of D2, and one engine runs both renderers;
-  unreleased [[hmd-0034]].
+  released in 0.8.0 [[hmd-0034]].
 - **The build carries the language server** — every platform build holds
   `hmd-lsp` 0.1.0 in `toolchain/bin/`, from toolchain 0.6.0, and the client
   looks there before `PATH`. The release workflow checks each VSIX for it;
@@ -304,6 +306,11 @@ npm run -w tools/hmd-vsc-ext package
 
 ## Changelog
 
+- 2026-11-30: 0.8.0. Status names it. The Done rows for diagram cells, Mermaid
+  in the preview, the Mermaid renderer in the build, zoom, and the diagrams
+  example say released. The integration suite ran in CI on Linux, macOS, and
+  Windows, and its row says so. A todo row for the Doctor checking
+  `merman-cli`.
 - 2026-11-25: toolchain 0.7.0 carries `merman-cli`, so the blocked row for
   carrying the renderer in the build is done. Done rows for zoom on a diagram
   and for the diagrams example vault.

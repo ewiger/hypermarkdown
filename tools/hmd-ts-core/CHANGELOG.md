@@ -21,6 +21,8 @@ point in
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-11-30
+
 ### Added
 
 - **Diagram cells.** A fence that opens `d2#show` or `mermaid#show` becomes a
@@ -342,7 +344,8 @@ character; and math is typeset by KaTeX rather than by the site's MathJax.
 - This package carries its own README, changelog, and license, rather than
   borrowing the repository's.
 
-[Unreleased]: https://github.com/ewiger/hypermarkdown/compare/ts-core-v0.4.0...HEAD
+[Unreleased]: https://github.com/ewiger/hypermarkdown/compare/ts-core-v0.5.0...HEAD
+[0.5.0]: https://github.com/ewiger/hypermarkdown/compare/ts-core-v0.4.0...ts-core-v0.5.0
 [0.4.0]: https://github.com/ewiger/hypermarkdown/compare/ts-core-v0.3.0...ts-core-v0.4.0
 [0.3.0]: https://github.com/ewiger/hypermarkdown/compare/ts-core-v0.2.0...ts-core-v0.3.0
 [0.2.0]: https://github.com/ewiger/hypermarkdown/compare/ts-core-v0.1.1...ts-core-v0.2.0
