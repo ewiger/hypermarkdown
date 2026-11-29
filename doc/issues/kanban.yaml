@@ -82,10 +82,10 @@ board:
       - id: "0118"
         title: "Listings in a fenced block are not coloured in the preview"
         file: 0118-colour-the-listings-in-a-fenced-block.hmd
+    doing:
       - id: "0115"
         title: "Mermaid diagrams, on par with D2"
         file: 0115-mermaid-diagrams-on-par-with-d2.hmd
-    doing:
       - id: "0113"
         title: "A relative image in a card is not shown in the preview"
         file: 0113-relative-images-do-not-show-in-the-preview.hmd

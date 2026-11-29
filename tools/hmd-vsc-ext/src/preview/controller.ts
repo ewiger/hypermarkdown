@@ -15,7 +15,7 @@ import * as vscode from "vscode";
 
 import { IR_VERSION, SUFFIX, cardSuffix, headingKey, type DocumentIR } from "@hypermarkdown/core";
 
-import { sameCard, type CardRef, type VaultCatalog } from "../catalog.js";
+import { sameCard, type CardRef, type DiagramDrawings, type VaultCatalog } from "../catalog.js";
 import { createCard } from "../commands/createCard.js";
 import { initializeVault } from "../commands/initVault.js";
 import { REPARSE_DEBOUNCE_MS, debounce } from "../debounce.js";
@@ -64,6 +64,8 @@ export class PreviewController implements vscode.Disposable {
   private maximised = false;
   private current: CardRef | null = null;
   private lastAppliedScroll = 0;
+  /** What each diagram cell of the card on screen last showed (HMD-0030). */
+  private readonly drawings: DiagramDrawings = new Map();
   /**
    * An open `.hmd` file no vault claims, and why, so the empty state can say
    * which card and offer the fix.
@@ -263,6 +265,8 @@ export class PreviewController implements vscode.Disposable {
   private setCard(card: CardRef | null): void {
     if (sameCard(this.current, card)) return;
     this.current = card;
+    // A drawing kept for one card's cell must not show under another card's.
+    this.drawings.clear();
     this.cardChanged.fire(card?.rel ?? null);
   }
 
@@ -326,6 +330,12 @@ export class PreviewController implements vscode.Disposable {
         // The one setting a placeholder offers, named here and not in the
         // message, so the webview cannot open any other.
         void vscode.commands.executeCommand("workbench.action.openSettings", REMOTE_IMAGES_SETTING);
+        return;
+      case "showDiagram":
+        // Show writes nothing and runs the renderer the preview already runs,
+        // on source the preview already holds, so it needs no trust check and
+        // is offered inside an embed as well (HMD-0030).
+        void this.catalog.showDiagram(message.language, message.source);
         return;
       case "runCell":
       case "runAllCells": {
@@ -598,11 +608,12 @@ export class PreviewController implements vscode.Disposable {
     const card = this.current;
     const sent = ++this.sendCount;
 
-    // Reading diagram artifacts and checking image files are the asynchronous
-    // steps; the guard below drops the result if the preview moved on, or a
-    // newer send started, while they were in flight.
+    // Drawing diagrams and checking image files are the asynchronous steps;
+    // the guard below drops the result if the preview moved on, or a newer
+    // send started, while they were in flight. Diagrams are drawn on every
+    // edit, so two sends of one card are often in flight together.
     void this.catalog
-      .attachDiagrams(document)
+      .attachDiagrams(document, this.drawings)
       .then(async (withDiagrams) => {
         await this.imageFiles.check(this.imageFilesOf(card.vault, withDiagrams));
         return withDiagrams;
