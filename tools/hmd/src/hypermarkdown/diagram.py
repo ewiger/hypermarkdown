@@ -176,9 +176,12 @@ class D2Engine(Engine):
 class MermaidEngine(Engine):
     """Draws Mermaid through `merman-cli`, which needs no browser.
 
-    Three flags say what `d2` needs no flag for. `resvg-safe` draws labels as
+    Four flags say what `d2` needs no flag for. `resvg-safe` draws labels as
     SVG text: Mermaid's default is HTML inside `foreignObject`, which an
-    `<img>` does not show. `constrained` is the renderer's resource policy for
+    `<img>` does not show. `native` measures each label with a font this
+    machine has: the default measures with approximate widths, the label's box
+    comes out too narrow, and the box clips the label at both ends.
+    `constrained` is the renderer's resource policy for
     input nobody vetted. The operation timeout is its own deadline, set to the
     bound the process is killed at anyway.
     """
@@ -193,6 +196,8 @@ class MermaidEngine(Engine):
         "svg",
         "--svg-pipeline",
         "resvg-safe",
+        "--font-measurement",
+        "native",
         "--resource-profile",
         "constrained",
         "--operation-timeout-ms",

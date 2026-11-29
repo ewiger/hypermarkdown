@@ -145,6 +145,8 @@ describe("the Mermaid renderer", () => {
     expect(svg).toContain("render - --format svg");
     // HTML labels in `foreignObject` do not show inside an `<img>`.
     expect(svg).toContain("--svg-pipeline resvg-safe");
+    // A label measured with approximate widths is clipped by its own box.
+    expect(svg).toContain("--font-measurement native");
     expect(svg).toContain("--resource-profile constrained");
     expect(svg).toContain("--operation-timeout-ms 2000");
   });

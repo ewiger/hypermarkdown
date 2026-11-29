@@ -244,6 +244,8 @@ def test_mermaid_is_asked_for_svg_text_on_stdin_within_the_bound():
     assert args[:2] == ("render", "-")
     # HTML labels in `foreignObject` do not show inside an `<img>`.
     assert args[args.index("--svg-pipeline") + 1] == "resvg-safe"
+    # A label measured with approximate widths is clipped by its own box.
+    assert args[args.index("--font-measurement") + 1] == "native"
     assert args[args.index("--resource-profile") + 1] == "constrained"
     assert args[args.index("--operation-timeout-ms") + 1] == str(diagram.TIMEOUT_SECONDS * 1000)
 

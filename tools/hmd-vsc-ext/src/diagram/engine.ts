@@ -75,10 +75,13 @@ interface Renderer {
 /**
  * How each renderer is run.
  *
- * `merman-cli` is told three things `d2` needs no flag for. `resvg-safe` draws
+ * `merman-cli` is told four things `d2` needs no flag for. `resvg-safe` draws
  * labels as SVG text: Mermaid's default is HTML inside `foreignObject`, which
- * an `<img>` does not show. `constrained` is its resource policy for input
- * nobody vetted. The operation timeout is its own deadline, set to the bound
+ * an `<img>` does not show. `native` measures each label with a font this
+ * machine has. The default measures with a table of approximate widths for a
+ * font nobody has installed, the label's box comes out too narrow for the
+ * font that is drawn, and the box clips the label at both ends. `constrained`
+ * is its resource policy for input nobody vetted. The operation timeout is its own deadline, set to the bound
  * the process is killed at anyway.
  */
 export const RENDERERS: Readonly<Record<DiagramEngineName, Renderer>> = {
@@ -97,6 +100,8 @@ export const RENDERERS: Readonly<Record<DiagramEngineName, Renderer>> = {
       "svg",
       "--svg-pipeline",
       "resvg-safe",
+      "--font-measurement",
+      "native",
       "--resource-profile",
       "constrained",
       "--operation-timeout-ms",

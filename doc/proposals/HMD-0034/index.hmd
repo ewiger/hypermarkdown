@@ -106,7 +106,8 @@ body on standard input:
 
 ```text
 merman-cli render - --format svg --svg-pipeline resvg-safe \
-    --resource-profile constrained --operation-timeout-ms 2000 --quiet
+    --font-measurement native --resource-profile constrained \
+    --operation-timeout-ms 2000 --quiet
 ```
 
 - `render -` reads the source from standard input and writes the drawing to
@@ -115,6 +116,13 @@ merman-cli render - --format svg --svg-pipeline resvg-safe \
 - `--svg-pipeline resvg-safe` draws every label as SVG text. Mermaid's default
   draws labels as HTML inside a `foreignObject` element, and an image does not
   show the content of that element: the diagram would arrive with empty boxes.
+- `--font-measurement native` measures every label with a font installed on
+  the machine that draws. The renderer's default measures with a table of
+  approximate widths for the theme's font, which a reader's machine does not
+  have. The box of a label then comes out narrower than the text drawn in it,
+  and the box clips the text at both ends: `D2Engine` reads `2Engin`. This
+  flag needs at least one font on the machine, and the renderer fails without
+  one.
 - `--resource-profile constrained` is the renderer's own resource policy for
   input nobody has vetted. It bounds the source size, the size of the parsed
   model, the layout work, and the size of the SVG.
@@ -137,8 +145,9 @@ for the same stated reason.
 
 The 2-second bound holds with room to spare. On an Apple M-series machine a
 flowchart, a sequence diagram, a class diagram, a state diagram, an
-entity-relationship diagram, and a Gantt chart each drew in about 10
-milliseconds, which is faster than `d2` draws.
+entity-relationship diagram, and a Gantt chart each drew in about 350
+milliseconds. The layout takes about 10 of them, and the renderer spends the
+rest finding the machine's fonts for `--font-measurement native`.
 
 The cache key holds the diagram language as well as the source, because the
 same text is one diagram in D2 and another in Mermaid.
