@@ -15,7 +15,7 @@
  * two tables:
  *
  *   - `BUILT_IN`, below: the language list of the Markdown grammar, with
- *     `hql` added. These are the scopes VS Code's own grammars declare, and
+ *     `hql` and `d2` added, whose grammars this extension carries. These are the scopes VS Code's own grammars declare, and
  *     each row names the editor's language id.
  *   - `languages.json`: every language of GitHub Linguist that has a TextMate
  *     scope, written by `linguist.py`. A language that matches a built-in row
@@ -28,8 +28,13 @@
  * colours the fence line and leaves the body in one colour.
  *
  * Every rule takes the plain fence and the fence with a `#mode` suffix. A
- * fence nested in a list or a quote is still read by the Markdown grammar,
- * and so is a fence that uses one of its own separators, `python:x`.
+ * fence that uses one of the Markdown grammar's own separators, `python:x`,
+ * is left to that grammar.
+ *
+ * The card grammar injects this grammar ahead of the Markdown grammar's
+ * rules, so that it reads a fence at the top level, in a list item, and in a
+ * block quote. A Markdown rule that is open applies only its own patterns,
+ * and an injection is the one way into it.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -45,6 +50,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  */
 const BUILT_IN = [
   ["hql", "hql", ["source.hql"], "hql"],
+  ["d2", "d2", ["source.d2"], "d2"],
   ["css", "css", ["source.css"], "css"],
   ["html", "html|htm|shtml|xhtml", ["text.html.basic"], "html"],
   ["ini", "ini|conf", ["source.ini"], "ini"],
@@ -212,6 +218,14 @@ const ANY_NAME = "(?![^\\s`]*[:,{?])((?:[^\\s`#]|#(?![A-Za-z]))+)";
 /** The opening line of any fence the rules of this grammar may take. */
 const ANY_FENCE = `${OPEN}${ANY_NAME}${SUFFIX}${REST}`;
 
+/**
+ * The scope of the guard. The guard takes no text, so the card grammar's
+ * injection would match again where the guard opened, inside it, and open
+ * the guard again, without end; the tokenizer then gives up on the line. The
+ * injection's selector leaves out this scope.
+ */
+export const GUARD = "meta.fence.guard.hmd";
+
 /** A fence rule: `name` is the expression of the language name, in a group. */
 function fence(name, body) {
   return {
@@ -290,6 +304,7 @@ export function grammar() {
       {
         begin: `(^|\\G)(?=${ANY_FENCE})`,
         end: "(?!\\G)",
+        name: GUARD,
         patterns: [
           ...table.map(([key]) => ({ include: `#fence-${key}` })),
           { include: "#fence-other" },

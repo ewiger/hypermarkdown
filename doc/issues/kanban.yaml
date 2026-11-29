@@ -23,8 +23,8 @@ board:
     { name: "done", description: "Issues that have been completed." }
   ]
   # One counter per stream, because the numbering is split (see the header):
-  # the Python line's next issue is 0027, the editor line's is 0119.
-  last_id: 118 # highest assigned overall; per stream — Python 26, editor 118
+  # the Python line's next issue is 0027, the editor line's is 0120.
+  last_id: 119 # highest assigned overall; per stream — Python 26, editor 119
   items:
     backlog:
       - id: "0026"
@@ -73,9 +73,6 @@ board:
       - id: "0012"
         title: "An embedded card's Markdown links resolve from the host page"
         file: "0012-embedded-markdown-links-resolve-from-the-host-page.hmd"
-      - id: "0113"
-        title: "A relative image in a card is not shown in the preview"
-        file: 0113-relative-images-do-not-show-in-the-preview.hmd
       - id: "0105"
         title: "The preview freezes on the card it was opened over"
         file: 0105-preview-does-not-follow-the-active-card.hmd
@@ -89,6 +86,12 @@ board:
       - id: "0115"
         title: "Mermaid diagrams, on par with D2"
         file: 0115-mermaid-diagrams-on-par-with-d2.hmd
+      - id: "0113"
+        title: "A relative image in a card is not shown in the preview"
+        file: 0113-relative-images-do-not-show-in-the-preview.hmd
+      - id: "0119"
+        title: "The extension goes quiet without saying why: a Doctor command"
+        file: 0119-a-doctor-command-for-the-extension.hmd
     done:
       - id: "0117"
         title: "A language server, written in Rust"

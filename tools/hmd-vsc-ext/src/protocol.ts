@@ -94,7 +94,12 @@ export type WebviewMessage =
   /** Show on a diagram cell: draw this source again (HMD-0030). */
   | { type: "showDiagram"; language: string; source: string }
   /** The button under a "vault not found" message (issue 0116). */
-  | { type: "initVault" };
+  | { type: "initVault" }
+  /**
+   * The button on a web image the preview did not load: open the setting
+   * that turns remote images on. It names no setting, so it can open no other.
+   */
+  | { type: "remoteImagesSetting" };
 
 const MODES: readonly PreviewMode[] = ["rendered", "graph"];
 const SCOPES: readonly GraphScope[] = ["network", "card"];
@@ -179,6 +184,8 @@ export function parseWebviewMessage(raw: unknown): WebviewMessage | null {
     }
     case "initVault":
       return { type: "initVault" };
+    case "remoteImagesSetting":
+      return { type: "remoteImagesSetting" };
     case "fullScreen":
       return typeof message["on"] === "boolean"
         ? { type: "fullScreen", on: message["on"] }

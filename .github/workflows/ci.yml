@@ -169,6 +169,54 @@ jobs:
           path: tools/hmd-vsc-ext/*.vsix
           if-no-files-found: error
 
+  # The extension inside a real VS Code: the Extension Host integration suite
+  # in `tools/hmd-vsc-ext/test-integration/`. It downloads VS Code (about
+  # 370 MB) into `.vscode-test/`, which is why it is a job of its own and not
+  # part of `npm test`. Linux needs a display, so the suite runs under
+  # `xvfb-run`. macOS passes on a developer's machine but has not yet run on a
+  # hosted runner, and Windows has not run anywhere, so neither can fail the
+  # workflow until it has.
+  vsc-ext-integration:
+    name: vsc-ext integration (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os != 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Node 22: `@vscode/test-electron` 3 declares it as its floor.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # The core first: the extension bundles the core's built `dist/`.
+      - name: Build
+        run: npm run build
+
+      # The download, kept between runs. `stable` is checked against the
+      # update server on every run, so a new release replaces the cached one.
+      - uses: actions/cache@v4
+        with:
+          path: tools/hmd-vsc-ext/.vscode-test
+          key: vscode-test-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: vscode-test-${{ runner.os }}-
+
+      - name: Integration suite (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run -w tools/hmd-vsc-ext test:integration
+
+      - name: Integration suite
+        if: runner.os != 'Linux'
+        run: npm run -w tools/hmd-vsc-ext test:integration
+
   # The Rust resolver crate (HMD-0027). It is its own Cargo package, outside
   # both the uv and the npm workspace, so it gets a job of its own and installs
   # neither Python nor Node. The corpus runner is one of its integration tests:

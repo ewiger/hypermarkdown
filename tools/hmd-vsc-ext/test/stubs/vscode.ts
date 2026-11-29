@@ -5,6 +5,8 @@
  * than this belongs in the integration suite, not here.
  */
 
+import { posix } from "node:path";
+
 /**
  * A working emitter, not a no-op.
  *
@@ -90,8 +92,9 @@ export class Uri {
     return new Uri(value.slice(0, cut), decodeURIComponent(value.slice(cut + 3)));
   }
 
+  /** Normalised, as the editor's own is: `..` steps out of a folder. */
   static joinPath(base: { scheme?: string; path: string }, ...parts: string[]): Uri {
-    return new Uri(base.scheme ?? "file", [base.path, ...parts].join("/"));
+    return new Uri(base.scheme ?? "file", posix.normalize([base.path, ...parts].join("/")));
   }
 
   get fsPath(): string {
@@ -134,7 +137,11 @@ export class FileSystemWatcherStub {
  */
 export const workspace = {
   isTrusted: true,
-  getConfiguration: () => ({ get: <T>(_key: string, fallback: T): T => fallback }),
+  getConfiguration: (_section?: string, _scope?: unknown) => ({
+    get: <T>(_key: string, fallback: T): T => fallback,
+    inspect: (_key: string): unknown => undefined,
+    update: async (_key: string, _value: unknown, _target?: unknown): Promise<void> => undefined,
+  }),
   textDocuments: [] as unknown[],
   workspaceFolders: undefined as WorkspaceFolderStub[] | undefined,
   applyEdit: async () => true,
@@ -150,6 +157,14 @@ export const workspace = {
     new FileSystemWatcherStub(),
   onDidChangeTextDocument: (_listener: unknown) => ({ dispose: () => undefined }),
   onDidCloseTextDocument: (_listener: unknown) => ({ dispose: () => undefined }),
+  onDidChangeWorkspaceFolders: (_listener: unknown) => ({ dispose: () => undefined }),
+  /** Fire with the sections that changed, as `affectsConfiguration` reads them. */
+  configurationChanged: new EventEmitter<{ affectsConfiguration(section: string): boolean }>(),
+  onDidChangeConfiguration: (
+    listener: (event: { affectsConfiguration(section: string): boolean }) => void,
+  ) => workspace.configurationChanged.event(listener),
+  trustGranted: new EventEmitter<void>(),
+  onDidGrantWorkspaceTrust: (listener: () => void) => workspace.trustGranted.event(listener),
 };
 
 /** Every `createWebviewPanel` call, so a test can assert where a tab landed. */
@@ -157,6 +172,7 @@ export interface CreatedPanel {
   viewType: string;
   title: string;
   showOptions: { viewColumn: number; preserveFocus?: boolean };
+  options: unknown;
   panel: WebviewPanelStub;
 }
 
@@ -238,7 +254,7 @@ export const window = {
     viewType: string,
     title: string,
     showOptions: { viewColumn: number; preserveFocus?: boolean },
-    _options?: unknown,
+    options?: unknown,
   ): WebviewPanelStub => {
     const panel = new WebviewPanelStub(title);
     // VS Code resolves Active/Beside to a concrete group; the stub resolves
@@ -247,12 +263,18 @@ export const window = {
       showOptions.viewColumn > 0
         ? showOptions.viewColumn
         : (window.tabGroups.activeTabGroup?.viewColumn ?? 1);
-    createdPanels.push({ viewType, title, showOptions, panel });
+    createdPanels.push({ viewType, title, showOptions, options, panel });
     return panel;
   },
 };
 
 export const languages = {
+  /** Every document given a language, so a test can assert it. */
+  changed: [] as [unknown, string][],
+  setTextDocumentLanguage: async (document: unknown, languageId: string): Promise<unknown> => {
+    languages.changed.push([document, languageId]);
+    return document;
+  },
   createDiagnosticCollection: () => ({
     set: () => undefined,
     clear: () => undefined,
@@ -268,6 +290,7 @@ export const commands = {
     return undefined;
   },
 };
+export const ConfigurationTarget = { Global: 1, Workspace: 2, WorkspaceFolder: 3 } as const;
 export const FileType = { File: 1, Directory: 2 } as const;
 export const ViewColumn = { Active: -1, One: 1, Beside: 2 } as const;
 export const TextEditorRevealType = { AtTop: 1 } as const;

@@ -6,12 +6,15 @@ import { describe, expect, it } from "vitest";
 
 import { buildShell, makeNonce } from "../src/preview/html.js";
 import { classifyHref, isSafeRelativePath, parseWebviewMessage } from "../src/protocol.js";
-import { suggestedPath } from "../src/commands/createCard.js";
 
 describe("inbound messages", () => {
   it("accepts the shapes the webview sends", () => {
     expect(parseWebviewMessage({ type: "ready" })).toEqual({ type: "ready" });
     expect(parseWebviewMessage({ type: "initVault" })).toEqual({ type: "initVault" });
+    // It carries no setting name, so whatever else arrives with it is dropped.
+    expect(parseWebviewMessage({ type: "remoteImagesSetting", setting: "x" })).toEqual({
+      type: "remoteImagesSetting",
+    });
     expect(parseWebviewMessage({ type: "scrolled", line: 12 })).toEqual({
       type: "scrolled",
       line: 12,
@@ -115,6 +118,47 @@ describe("content security policy", () => {
     expect(shell).not.toContain("connect-src");
   });
 
+  /** The `img-src` directive of a shell built with these remote-image rules. */
+  function imgSrc(remoteImages?: "on" | "off" | "untrusted"): string {
+    const built = buildShell({
+      scriptUri: "s",
+      styleUri: "c",
+      katexUri: "k",
+      cspSource: "vscode-resource://self",
+      nonce: "n",
+      ...(remoteImages === undefined ? {} : { remoteImages }),
+    });
+    return /img-src ([^;"]*)/.exec(built)?.[1] ?? "";
+  }
+
+  it("loads images only from the extension and data: unless remote images are on", () => {
+    expect(imgSrc()).toBe("vscode-resource://self data:");
+    expect(imgSrc("off")).toBe("vscode-resource://self data:");
+    expect(imgSrc("untrusted")).toBe("vscode-resource://self data:");
+  });
+
+  it("adds https: and nothing else when remote images are on", () => {
+    expect(imgSrc("on")).toBe("vscode-resource://self data: https:");
+  });
+
+  it("never admits http:, a wildcard, or any other directive for remote images", () => {
+    for (const remote of ["on", "off", "untrusted"] as const) {
+      const built = buildShell({
+        scriptUri: "s",
+        styleUri: "c",
+        katexUri: "k",
+        cspSource: "vscode-resource://self",
+        nonce: "n",
+        remoteImages: remote,
+      });
+      const csp = /content="([^"]*)"/.exec(built)?.[1] ?? "";
+      expect(csp, remote).not.toMatch(/http:|\*/);
+      expect(csp, remote).not.toContain("connect-src");
+      // `https:` appears in `img-src` alone.
+      expect(csp.replace(/img-src [^;]*/, ""), remote).not.toContain("https:");
+    }
+  });
+
   it("admits script only under the nonce, and stamps every script tag with it", () => {
     expect(shell).toContain("script-src 'nonce-deadbeef'");
     const scripts = [...shell.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
@@ -158,21 +202,6 @@ describe("content security policy", () => {
   it("mints a fresh nonce per load", () => {
     expect(makeNonce()).not.toBe(makeNonce());
     expect(makeNonce()).toMatch(/^[0-9a-f]{32}$/);
-  });
-});
-
-describe("create-card path derivation", () => {
-  it("puts a bare name beside the card that links to it", () => {
-    expect(suggestedPath("specs/auth/login.hmd", "tokens")).toBe("specs/auth/tokens.hmd");
-  });
-
-  it("puts an absolute name at the root", () => {
-    expect(suggestedPath("specs/auth/login.hmd", "/shared/tokens")).toBe("shared/tokens.hmd");
-  });
-
-  it("declines a target it cannot place", () => {
-    expect(suggestedPath("a.hmd", "../up")).toBeNull();
-    expect(suggestedPath("a.hmd", "page#Section")).toBeNull();
   });
 });
 

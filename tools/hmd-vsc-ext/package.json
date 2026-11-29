@@ -53,7 +53,10 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Indexing and preview are read-only and run in untrusted workspaces, and a card's saved HQL outputs are shown there. Running an HQL cell, creating a missing card, and initializing a vault require trust. The language server starts only in a trusted workspace."
+      "description": "Indexing and preview are read-only and run in untrusted workspaces, and a card's saved HQL outputs are shown there. Running an HQL cell, creating a missing card, and initializing a vault require trust. The language server starts only in a trusted workspace. The preview loads no web images, whatever the settings say.",
+      "restrictedConfigurations": [
+        "hyperMarkdown.preview.remoteImages"
+      ]
     },
     "virtualWorkspaces": {
       "supported": "limited",
@@ -88,6 +91,17 @@
           ".hql"
         ],
         "configuration": "./hql.language-configuration.json"
+      },
+      {
+        "id": "d2",
+        "aliases": [
+          "D2",
+          "d2"
+        ],
+        "extensions": [
+          ".d2"
+        ],
+        "configuration": "./d2.language-configuration.json"
       }
     ],
     "grammars": [
@@ -97,6 +111,7 @@
         "path": "./syntaxes/hmd.tmLanguage.json",
         "embeddedLanguages": {
           "meta.embedded.block.hql": "hql",
+          "meta.embedded.block.d2": "d2",
           "meta.embedded.block.css": "css",
           "meta.embedded.block.html": "html",
           "meta.embedded.block.ini": "ini",
@@ -158,6 +173,11 @@
         "language": "hql",
         "scopeName": "source.hql",
         "path": "./syntaxes/hql.tmLanguage.json"
+      },
+      {
+        "language": "d2",
+        "scopeName": "source.d2",
+        "path": "./syntaxes/d2.tmLanguage.json"
       }
     ],
     "commands": [
@@ -197,6 +217,22 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "hyperMarkdown.doctor",
+        "title": "Doctor",
+        "category": "HyperMarkDown",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "hyperMarkdown.doctor.copy",
+        "title": "Copy the Doctor's Report",
+        "category": "HyperMarkDown"
+      },
+      {
+        "command": "hyperMarkdown.removeAssociation",
+        "title": "Open .hmd Files as HyperMarkDown",
+        "category": "HyperMarkDown"
+      },
+      {
         "command": "hyperMarkdown.runCell",
         "title": "Run HQL Cell",
         "category": "HyperMarkDown",
@@ -219,7 +255,7 @@
       "editor/title": [
         {
           "command": "hyperMarkdown.openPreview",
-          "when": "hyperMarkdown.hasRoot || editorLangId == hmd",
+          "when": "hyperMarkdown.hasRoot || editorLangId == hmd || resourceExtname == .hmd",
           "group": "navigation@1"
         },
         {
@@ -231,11 +267,11 @@
       "commandPalette": [
         {
           "command": "hyperMarkdown.openPreview",
-          "when": "hyperMarkdown.hasRoot || editorLangId == hmd"
+          "when": "hyperMarkdown.hasRoot || editorLangId == hmd || resourceExtname == .hmd"
         },
         {
           "command": "hyperMarkdown.openPreviewToSide",
-          "when": "hyperMarkdown.hasRoot || editorLangId == hmd"
+          "when": "hyperMarkdown.hasRoot || editorLangId == hmd || resourceExtname == .hmd"
         },
         {
           "command": "hyperMarkdown.initVault",
@@ -248,6 +284,10 @@
         {
           "command": "hyperMarkdown.createCardFromLink",
           "when": "editorLangId == hmd"
+        },
+        {
+          "command": "hyperMarkdown.doctor.copy",
+          "when": "false"
         },
         {
           "command": "hyperMarkdown.runCell",
@@ -284,6 +324,12 @@
           ],
           "default": "expanded",
           "description": "Whether embed cards start expanded or collapsed."
+        },
+        "hyperMarkdown.preview.remoteImages": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "markdownDescription": "Load images from `https:` web addresses in the preview. Off by default, and then the preview makes no network request: a web image shows its alt text, its address, and a link that opens it in the browser. Only your user settings can turn it on; a workspace's settings cannot. The preview never loads an image over `http:`, and in an untrusted workspace it loads no web images, even with this setting on."
         },
         "hyperMarkdown.diagram.d2Path": {
           "type": "string",
@@ -375,8 +421,9 @@
   "scripts": {
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test-integration/tsconfig.json --noEmit",
     "test": "vitest run",
+    "test:integration": "npm run build && node test-integration/run.mjs",
     "example": "node ../../scripts/launch-example.mjs cs-alg-sorting",
     "example:sorting": "node ../../scripts/launch-example.mjs cs-alg-sorting",
     "example:small": "node ../../scripts/launch-example.mjs small",
@@ -395,13 +442,19 @@
   },
   "devDependencies": {
     "@types/cytoscape": "^3.21.9",
+    "@types/mocha": "10.0.10",
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.90.0",
+    "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "^3.9.2",
     "esbuild": "^0.24.0",
     "jsdom": "^25.0.0",
+    "mocha": "11.8.0",
     "ovsx": "^1.1.1",
+    "tm-grammars": "^1.32.22",
     "typescript": "^5.6.0",
-    "vitest": "^2.1.0"
+    "vitest": "^2.1.0",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.3.2"
   }
 }

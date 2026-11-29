@@ -132,20 +132,24 @@ function segmentsBetween(folder: vscode.Uri, uri: vscode.Uri): string[] | null {
 /** Config files already reported as refused, so each error is shown once. */
 const reported = new Set<string>();
 
+/** A project root's `.hmd/config.toml`, read, or the reason it was refused. */
+export type ConfigReading =
+  | { uri: vscode.Uri; exists: boolean; config: ProjectConfig }
+  | { uri: vscode.Uri; exists: true; error: string };
+
 /**
- * Read a project root's `.hmd/config.toml`.
+ * Read a project root's `.hmd/config.toml`, and say why when it is refused.
  *
- * Null when the file is refused — it does not parse, or it sets a key the
- * format forbids, such as `wiki` — and the error is shown once. A refused vault
- * is not opened at all: reading it with the defaults would load cards from a
- * namespace root nobody chose.
+ * Refused means it does not parse, it sets a key the format forbids, such as
+ * `wiki`, or its namespace root is inside a nested vault. A missing file is
+ * not refused: the vault is read with the defaults.
  */
-async function readConfig(projectRoot: vscode.Uri): Promise<ProjectConfig | null> {
-  const configUri = vscode.Uri.joinPath(projectRoot, MARKER_DIR, CONFIG_NAME);
-  if (!(await exists(configUri))) return { ...DEFAULT_PROJECT_CONFIG };
+export async function inspectConfig(projectRoot: vscode.Uri): Promise<ConfigReading> {
+  const uri = vscode.Uri.joinPath(projectRoot, MARKER_DIR, CONFIG_NAME);
+  if (!(await exists(uri))) return { uri, exists: false, config: { ...DEFAULT_PROJECT_CONFIG } };
   try {
     const config = parseConfigToml(
-      decoder.decode(await vscode.workspace.fs.readFile(configUri)),
+      decoder.decode(await vscode.workspace.fs.readFile(uri)),
       `${MARKER_DIR}/${CONFIG_NAME}`,
     );
     // A namespace root inside a nested vault is refused like an unreadable
@@ -153,18 +157,50 @@ async function readConfig(projectRoot: vscode.Uri): Promise<ProjectConfig | null
     await checkLocationPath(config.locationPath, (directory) =>
       exists(vscode.Uri.joinPath(projectRoot, ...directory.split("/"), MARKER_DIR)),
     );
-    return config;
+    return { uri, exists: true, config };
   } catch (exc) {
-    const key = configUri.toString();
-    if (!reported.has(key)) {
-      reported.add(key);
-      void vscode.window.showErrorMessage(
-        `HyperMarkDown: ${exc instanceof Error ? exc.message : String(exc)}. ` +
-          `The vault at ${projectRoot.fsPath} is not opened.`,
-      );
-    }
-    return null;
+    return { uri, exists: true, error: exc instanceof Error ? exc.message : String(exc) };
   }
+}
+
+/**
+ * Read a project root's `.hmd/config.toml`.
+ *
+ * Null when the file is refused, and the error is shown once. A refused vault
+ * is not opened at all: reading it with the defaults would load cards from a
+ * namespace root nobody chose.
+ */
+async function readConfig(projectRoot: vscode.Uri): Promise<ProjectConfig | null> {
+  const reading = await inspectConfig(projectRoot);
+  if ("config" in reading) return reading.config;
+  const key = reading.uri.toString();
+  if (!reported.has(key)) {
+    reported.add(key);
+    void vscode.window.showErrorMessage(
+      `HyperMarkDown: ${reading.error}. The vault at ${projectRoot.fsPath} is not opened.`,
+    );
+  }
+  return null;
+}
+
+/**
+ * The nearest directory that holds `.hmd/`, from the card's own directory up
+ * to and including the workspace folder, or null when there is none.
+ *
+ * With no card, the workspace folder alone is asked.
+ */
+export async function nearestMarker(
+  folder: vscode.Uri,
+  card: vscode.Uri | null,
+): Promise<vscode.Uri | null> {
+  const segments = card === null ? [] : segmentsBetween(folder, card);
+  const directories = segments === null ? [] : segments.slice(0, -1);
+  for (let depth = directories.length; depth >= 0; depth -= 1) {
+    const directory =
+      depth === 0 ? folder : vscode.Uri.joinPath(folder, ...directories.slice(0, depth));
+    if (await exists(vscode.Uri.joinPath(directory, MARKER_DIR))) return directory;
+  }
+  return null;
 }
 
 /** `location_path` resolved against a project root. `.` and `` both mean the root. */

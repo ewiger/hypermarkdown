@@ -75,11 +75,11 @@ the board, in the order this view lists them.
 <!-- hql:output hash=5a4227e6b146 status=ok -->
 | state   | rows |
 | ------- | ---- |
-| doing   | 2    |
-| todo    | 29   |
+| doing   | 9    |
+| todo    | 26   |
 | blocked | 3    |
 | backlog | 16   |
-| parked  | 3    |
+| parked  | 2    |
 <!-- /hql:output -->
 
 ## Rows
@@ -99,6 +99,13 @@ Every open row, `doing` first, then `todo`, `blocked`, `backlog` and
 | ------- | -------------------------------------------------------------------------------------------------- | -------------------------- |
 | doing   | Cells, rendered by the tools.                                                                      | [lang](lang.hmd)           |
 | doing   | Rearrange the site                                                                                 | [pages](pages.hmd)         |
+| doing   | Colour a `d2` listing in the editor.                                                               | [vsc-ext](vsc-ext.hmd)     |
+| doing   | Colour a fence nested in a list or a quote.                                                        | [vsc-ext](vsc-ext.hmd)     |
+| doing   | Colour a link inside a paragraph from the grammar.                                                 | [vsc-ext](vsc-ext.hmd)     |
+| doing   | Automate the by-hand checks.                                                                       | [vsc-ext](vsc-ext.hmd)     |
+| doing   | Create the card a relative link points at.                                                         | [vsc-ext](vsc-ext.hmd)     |
+| doing   | Say why the extension went quiet.                                                                  | [vsc-ext](vsc-ext.hmd)     |
+| doing   | The integration suite                                                                              | [vsc-ext](vsc-ext.hmd)     |
 | todo    | Property-based tests of the resolver's claims, over generated vaults.                              | [hmd](hmd.hmd)             |
 | todo    | Draw only diagram cells in the site build.                                                         | [hmd](hmd.hmd)             |
 | todo    | Answer the open questions of HQL path before it is built.                                          | [lang](lang.hmd)           |
@@ -108,6 +115,7 @@ Every open row, `doing` first, then `todo`, `blocked`, `backlog` and
 | todo    | Specify the Extended Markdown syntax.                                                              | [lang](lang.hmd)           |
 | todo    | Validate the grammar, a release requirement for 0.1.                                               | [lang](lang.hmd)           |
 | todo    | Review lexical compatibility with CommonMark.                                                      | [lang](lang.hmd)           |
+| todo    | Decide whether a link inside math is a link.                                                       | [lang](lang.hmd)           |
 | todo    | Ask HQL to write `mermaid#show` and `d2#show`.                                                     | [lang](lang.hmd)           |
 | todo    | Go to a heading or a block.                                                                        | [lsp](lsp.hmd)             |
 | todo    | Tokens for block anchors and frontmatter.                                                          | [lsp](lsp.hmd)             |
@@ -122,12 +130,8 @@ Every open row, `doing` first, then `todo`, `blocked`, `backlog` and
 | todo    | LaTeX environments at block level.                                                                 | [ts-core](ts-core.hmd)     |
 | todo    | Turn a plain `d2` fence into a listing.                                                            | [ts-core](ts-core.hmd)     |
 | todo    | Colour the listings in the preview.                                                                | [vsc-ext](vsc-ext.hmd)     |
-| todo    | Colour a `d2` listing in the editor.                                                               | [vsc-ext](vsc-ext.hmd)     |
-| todo    | Colour a fence nested in a list or a quote.                                                        | [vsc-ext](vsc-ext.hmd)     |
-| todo    | Colour a link inside a paragraph from the grammar.                                                 | [vsc-ext](vsc-ext.hmd)     |
-| todo    | Automate the by-hand checks.                                                                       | [vsc-ext](vsc-ext.hmd)     |
-| todo    | Create the card a relative link points at.                                                         | [vsc-ext](vsc-ext.hmd)     |
 | todo    | Turn a plain `d2` fence into code in the preview.                                                  | [vsc-ext](vsc-ext.hmd)     |
+| todo    | The Doctor checks `merman-cli`.                                                                    | [vsc-ext](vsc-ext.hmd)     |
 | blocked | Redirect the retired domain                                                                        | [hmd](hmd.hmd)             |
 | blocked | Drop the mask.                                                                                     | [vsc-ext](vsc-ext.hmd)     |
 | blocked | Name the HQL project and import `hmd` on the command line.                                         | [vsc-ext](vsc-ext.hmd)     |
@@ -149,5 +153,4 @@ Every open row, `doing` first, then `todo`, `blocked`, `backlog` and
 | backlog | Show All Diagrams                                                                                  | [vsc-ext](vsc-ext.hmd)     |
 | parked  | Rename the package inside the parked integration suite                                             | [hmd](hmd.hmd)             |
 | parked  | A Lean model of resolution and embed expansion.                                                    | [lang](lang.hmd)           |
-| parked  | The integration suite                                                                              | [vsc-ext](vsc-ext.hmd)     |
 <!-- /hql:output -->

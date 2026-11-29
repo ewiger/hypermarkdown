@@ -59,6 +59,11 @@ Requires VS Code 1.90 or newer.
 - **Embeds render as cards** — labelled with the card and fragment they came
   from, collapsible, and navigating to the embedded card rather than the
   embedding one. An embed flattened into anonymous prose is a defect here.
+- **Images** in the workspace show in the preview, read from the folder of the
+  card that names them. The preview replaces an image that it does not show
+  with the alt text, the reference as the card wrote it, and the reason: no
+  file at that path, a file outside the workspace, an address the preview does
+  not load, or a web image while remote images are off.
 - **Red links** for targets that do not resolve, with a create-the-card action.
 - **A graph of the vault**, drawn in the preview: cards as nodes, link and embed
   edges apart, and clicking one moves the preview to that card. Read it as the
@@ -131,6 +136,7 @@ not written yet.
 | `hyperMarkdown.root` | `""` | An explicit namespace root for the workspace folder, relative to it. Set it to read cards that have no `.hmd/` above them; it also wins over the folder's own `.hmd/config.toml`. Empty means no explicit root. |
 | `hyperMarkdown.preview.scrollSync` | `true` | Keep preview and editor on the same source line. |
 | `hyperMarkdown.preview.embeds` | `expanded` | Whether embed cards start expanded. |
+| `hyperMarkdown.preview.remoteImages` | `false` | Load images from `https:` addresses in the preview. While it is off, the preview makes no network request, and a web image shows its alt text, its address, a link that opens it in the browser, and a link to this setting. The preview never loads an image over `http:`. Only your user settings can turn it on; a workspace's settings cannot. In an untrusted workspace the preview loads no web images, even with this setting on. |
 | `hyperMarkdown.diagnostics.scope` | `workspace` | Publish diagnostics for every indexed card — in every vault opened this session — or only for open ones. |
 | `hyperMarkdown.diagram.d2Path` | `""` | A `d2` to draw diagrams with instead of the bundled one. |
 | `hyperMarkdown.diagram.mermaidPath` | `""` | A `merman-cli` to draw Mermaid diagrams with instead of the bundled one. Empty uses the bundled `merman-cli`, falling back to `merman-cli` on `PATH`. |
@@ -144,10 +150,22 @@ not written yet.
 group you are in
 - **HyperMarkDown: Open Preview to the Side** — the same, in the group beside it
 - **HyperMarkDown: Pin Preview to This Card** — stop following the active editor
-- **HyperMarkDown: Create Missing Card** — write the card a red link points at
+- **HyperMarkDown: Create Missing Card** — write the card a red link points at:
+beside the linking card for a bare name, under the root for `/name`, and where
+the path leads for `./name` or `../dir/name`. A target that ends in `/` gets
+that folder's `index.hmd`, and so does a name when a folder of that name
+already exists. A link that already resolves opens its card instead. An
+existing file is opened, never overwritten, with a message that says why the
+link is still red. An ambiguous link names its candidates and creates nothing,
+and a path above the root is refused
 - **HyperMarkDown: Initialize Vault** — choose a directory, from the workspace
 folder down to the open card, and create an empty `.hmd/` in it
 - **HyperMarkDown: Rebuild Index** — drop every vault and re-scan from scratch
+- **HyperMarkDown: Doctor** — check the setup and write a report that you can
+copy into a bug report
+- **HyperMarkDown: Open .hmd Files as HyperMarkDown** — remove the
+`files.associations` entries that open `.hmd` files with another language,
+after it shows you each entry and you confirm
 - **HyperMarkDown: Run HQL Cell** — run the cell under the cursor and write its
 output into the card
 - **HyperMarkDown: Run All HQL Cells** — the same, for every cell of the card
@@ -194,6 +212,56 @@ Open as many as you like — each is titled after its card. To hold one on a car
 while you read elsewhere, click the 📌 in its title bar; the breadcrumb shows
 `pinned` while it is held. Tabs come back on their own cards after a window
 reload.
+
+## Troubleshooting
+
+If a `.hmd` file shows no link colours, no hover and no **Run HQL Cell** lens,
+run **HyperMarkDown: Doctor** from the Command Palette. It checks the language
+id of the file, the vault, the vault's configuration, workspace trust, the
+language server, semantic highlighting, `hql` and `d2`, and it writes one line
+for each check. A fix that the extension can apply is a button above its line.
+The report is read-only, so you can copy all of it into a bug report.
+
+Each line has one of five outcomes:
+
+- **PASSED**: the component works correctly.
+- **WARNING**: optional functionality is unavailable or degraded, such as
+  `d2` not found, or the language server not found.
+- **FAILED**: expected functionality is broken, such as an open card with the
+  wrong language id, an open card that no vault reads, or a `config.toml` that
+  was refused.
+- **INFORMATION**: a valid state, such as no open card, no vault in the
+  workspace, or an untrusted workspace.
+- **SKIPPED**: the check was not run.
+
+A FAILED or a WARNING line says what failed, why it matters, and how to
+resolve it.
+
+In an untrusted workspace, the Doctor runs no program. The `hql`, `d2` and
+language server lines are SKIPPED, with the reason "The workspace is not
+trusted; programs are not run." and the button **Manage Workspace Trust**.
+
+The most common cause is a `files.associations` entry in your settings that
+maps `.hmd` files to Markdown:
+
+```json
+"files.associations": {
+    "*.hmd": "markdown"
+}
+```
+
+With that entry, VS Code opens a card with the language id `markdown`, and the
+extension's colours, hover, cell lenses and language server do not apply to it.
+The extension warns you once when this happens. To fix it, run **HyperMarkDown:
+Open .hmd Files as HyperMarkDown** from the Command Palette, or click **Remove
+the Association…** in the warning or the Doctor's report. Each of these shows
+every entry that will change and the settings it is in (user, workspace, or
+workspace folder), and changes nothing until you click **Change the Settings**.
+Every other `files.associations` entry is kept, including an entry that maps
+`.hmd` files to `hmd`. An entry that another extension sets by default is
+overridden in your user settings: the same pattern is mapped to `hmd`. When no entry needs to
+change, the command says so. You can also delete the entry from your settings
+yourself.
 
 ## Known gaps
 

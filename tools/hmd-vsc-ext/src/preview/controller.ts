@@ -13,7 +13,7 @@
 
 import * as vscode from "vscode";
 
-import { IR_VERSION, SUFFIX, cardSuffix, headingKey } from "@hypermarkdown/core";
+import { IR_VERSION, SUFFIX, cardSuffix, headingKey, type DocumentIR } from "@hypermarkdown/core";
 
 import { sameCard, type CardRef, type DiagramDrawings, type VaultCatalog } from "../catalog.js";
 import { createCard } from "../commands/createCard.js";
@@ -28,7 +28,20 @@ import {
   type PreviewMode,
   type PreviewSettings,
 } from "../protocol.js";
+import { recordPosted } from "../testHooks.js";
+import type { Vault } from "../vault.js";
 import { DEFAULT_GRAPH_VIEW, buildGraphView } from "./graphView.js";
+import {
+  REMOTE_IMAGES_SETTING,
+  classifyImageSrc,
+  collectImages,
+  decideImage,
+  imagePath,
+  rewriteImages,
+  type ImageProblem,
+  type RemoteImages,
+} from "./images.js";
+import { ImageFileCheck, remoteImages } from "./imagePolicy.js";
 
 /** How long to ignore the other side's scroll after applying one (§6). */
 export const ECHO_LOCKOUT_MS = 250;
@@ -53,8 +66,6 @@ export class PreviewController implements vscode.Disposable {
   private lastAppliedScroll = 0;
   /** What each diagram cell of the card on screen last showed (HMD-0030). */
   private readonly drawings: DiagramDrawings = new Map();
-  /** Counts renders sent for drawing, so a slow one cannot overwrite a newer one. */
-  private renderSerial = 0;
   /**
    * An open `.hmd` file no vault claims, and why, so the empty state can say
    * which card and offer the fix.
@@ -64,6 +75,10 @@ export class PreviewController implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [];
   private readonly refresh = debounce(REPARSE_DEBOUNCE_MS, () => this.send());
   private readonly cardChanged = new vscode.EventEmitter<string | null>();
+  /** Which image files exist; a file created or deleted re-renders. */
+  private readonly imageFiles = new ImageFileCheck(() => this.refresh());
+  /** Counts sends, so a slow one never posts over a newer one. */
+  private sendCount = 0;
 
   /** Fires when this preview moves to a different card. */
   readonly onDidChangeCard = this.cardChanged.event;
@@ -100,6 +115,7 @@ export class PreviewController implements vscode.Disposable {
     // tabs, no side bar, and nothing on screen that explains why.
     if (this.fullScreen) void this.setFullScreen(false);
     this.refresh.cancel();
+    this.imageFiles.dispose();
     for (const d of this.disposables) d.dispose();
     this.cardChanged.dispose();
   }
@@ -309,6 +325,11 @@ export class PreviewController implements vscode.Disposable {
         return;
       case "initVault":
         void initializeVault(this.catalog, this.unclaimed?.uri ?? null);
+        return;
+      case "remoteImagesSetting":
+        // The one setting a placeholder offers, named here and not in the
+        // message, so the webview cannot open any other.
+        void vscode.commands.executeCommand("workbench.action.openSettings", REMOTE_IMAGES_SETTING);
         return;
       case "showDiagram":
         // Show writes nothing and runs the renderer the preview already runs,
@@ -585,24 +606,90 @@ export class PreviewController implements vscode.Disposable {
     const settings = this.settings();
     const pinned = this.pinned;
     const card = this.current;
+    const sent = ++this.sendCount;
 
-    // Drawing diagrams is the one asynchronous step; the guard below drops the
-    // result if the preview moved on, or sent newer text, while it was in
-    // flight. Diagrams are drawn on every edit, so two renders of one card are
-    // often in flight together.
-    const serial = (this.renderSerial += 1);
-    void this.catalog.attachDiagrams(document, this.drawings).then((withDiagrams) => {
-      if (!sameCard(this.current, card) || serial !== this.renderSerial) return;
-      this.post({
-        type: "render",
-        irVersion: IR_VERSION,
-        vault: card.vault.key,
-        document: withDiagrams,
-        mode,
-        settings,
-        pinned,
+    // Drawing diagrams and checking image files are the asynchronous steps;
+    // the guard below drops the result if the preview moved on, or a newer
+    // send started, while they were in flight. Diagrams are drawn on every
+    // edit, so two sends of one card are often in flight together.
+    void this.catalog
+      .attachDiagrams(document, this.drawings)
+      .then(async (withDiagrams) => {
+        await this.imageFiles.check(this.imageFilesOf(card.vault, withDiagrams));
+        return withDiagrams;
+      })
+      .then((withDiagrams) => {
+        if (!sameCard(this.current, card) || sent !== this.sendCount) return;
+        const remote = remoteImages();
+        this.post({
+          type: "render",
+          irVersion: IR_VERSION,
+          vault: card.vault.key,
+          document: rewriteImages(withDiagrams, (rel, src) =>
+            this.imageSource(card.vault, rel, src, remote),
+          ),
+          mode,
+          settings,
+          pinned,
+        });
       });
-    });
+  }
+
+  /** The workspace files a document's images name, for one batched check. */
+  private imageFilesOf(vault: Vault, document: DocumentIR): vscode.Uri[] {
+    const uris: vscode.Uri[] = [];
+    for (const { card, src } of collectImages(document)) {
+      const file = this.imageFile(vault, card, src);
+      if (file instanceof vscode.Uri) uris.push(file);
+    }
+    return uris;
+  }
+
+  /**
+   * The workspace file an image names, or the problem that stops it short of
+   * one. Null for an image that is not a file: a web or a `data:` image.
+   */
+  private imageFile(vault: Vault, card: string, src: string): vscode.Uri | ImageProblem | null {
+    const target = classifyImageSrc(src);
+    if (target.kind !== "file") return null;
+    const path = imagePath(card, target.path);
+    if (path === null) return { reason: "unreadable" };
+    const uri = vscode.Uri.joinPath(vault.root, path);
+    if (vscode.workspace.getWorkspaceFolder(uri) === undefined) return { reason: "outside" };
+    return uri;
+  }
+
+  /**
+   * The `src` the webview gets for one image, or why it gets none (issue 0113).
+   *
+   * A file is resolved as `openHref` resolves a link, from the folder of the
+   * card it is written in, and may leave the vault but not the workspace:
+   * the workspace folders are what the webview may read (see `panel.ts`). A
+   * file the check found missing, unreadable, or a folder is explained and
+   * not posted. A file not checked yet is posted, and if it fails to load,
+   * the webview explains it.
+   */
+  private imageSource(
+    vault: Vault,
+    card: string,
+    src: string,
+    remote: RemoteImages = remoteImages(),
+  ): string | ImageProblem {
+    const decided = decideImage(src, remote);
+    if (decided !== null) return decided;
+    const file = this.imageFile(vault, card, src);
+    if (file === null) return { reason: "unreadable" };
+    if (!(file instanceof vscode.Uri)) return file;
+    switch (this.imageFiles.state(file)) {
+      case "missing":
+        return { reason: "missing", path: workspacePath(file) };
+      case "inaccessible":
+        return { reason: "inaccessible", path: workspacePath(file) };
+      case "folder":
+        return { reason: "folder", path: workspacePath(file) };
+      default:
+        return this.webview.asWebviewUri(file).toString();
+    }
   }
 
   /**
@@ -627,8 +714,22 @@ export class PreviewController implements vscode.Disposable {
   }
 
   private post(message: HostMessage): void {
+    recordPosted(message);
     void this.webview.postMessage(message);
   }
+}
+
+/**
+ * A file's path inside its workspace folder, for a message.
+ *
+ * The folder's name leads when the window has more than one, so that the
+ * `img/chart.png` of one folder reads differently from another's.
+ */
+function workspacePath(uri: vscode.Uri): string {
+  const folder = vscode.workspace.getWorkspaceFolder(uri);
+  if (folder === undefined) return uri.path;
+  const inside = uri.path.slice(folder.uri.path.replace(/\/$/, "").length + 1);
+  return (vscode.workspace.workspaceFolders?.length ?? 0) > 1 ? `${folder.name}/${inside}` : inside;
 }
 
 export { SCROLL_THROTTLE_MS as PREVIEW_SCROLL_THROTTLE_MS };

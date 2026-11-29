@@ -55,16 +55,87 @@ fails when it is out of date.
 Neither table nor the two scripts ship in the VSIX; the generated grammar
 does.
 
+The built-in table also holds `hql` and `d2`, because the extension carries
+their grammars. `syntaxes/d2.tmLanguage.json` and
+`d2.language-configuration.json` are copies of the files in Terrastruct's
+[D2 extension](https://github.com/terrastruct/d2-vscode), unchanged, under the
+BSD 3-Clause License. `syntaxes/d2.LICENSE.txt` names the upstream commit and
+the checksum of each file, carries the licence, and ships in the VSIX. To move
+to a newer commit, copy both files again and update the notice. `npm test`
+fails when a file no longer matches its checksum.
+
+The extension registers the language `d2`, for `.d2` files, with the same id
+and the same scope, `source.d2`, as the D2 extension. When both are installed,
+VS Code merges the two declarations of the language into one, and the grammar
+registered last serves `source.d2`, with a warning in the developer console.
+Both grammars come from the same upstream file, so a reader sees the same
+colours. A separate id would give `.d2` files two languages to choose from. A
+grammar without a language would leave `.d2` files uncoloured and give the
+body of a `d2` fence no comment toggling.
+
+The D2 grammar includes Terrastruct's own Markdown grammar,
+`text.html.markdown.d2`, for a `|md … |` block. Without the D2 extension that
+include is missing, the editor drops the rule, and the block is coloured as a
+plain block string.
+
+`test/d2.test.ts` tokenizes a `.d2` file and a card with `d2` fences through
+`vscode-textmate` and `vscode-oniguruma`, the tokenizer VS Code uses.
+
+The card grammar, `syntaxes/hmd.tmLanguage.json`, includes the Markdown
+grammar and injects its own rules ahead of it: the links, the embeds, the
+anchors, the cell output markers, math, and the fence grammar. The injection
+is in the `injections` key of the card grammar, so it applies to `.hmd` files
+only. An injection is needed because a Markdown paragraph, list item or block
+quote that is open applies only its own patterns. The selector leaves out
+code spans, fenced and indented code, the frontmatter, HTML comments, math,
+and the guard of the fence grammar.
+
+The grammar colours a link where the preview renders one, and the rules
+follow the core:
+
+- Math. VS Code's Markdown grammar gives math no scope, and the built-in
+  Markdown Math extension injects into `text.html.markdown` only, not into a
+  card. The card grammar therefore reads math itself, with the rule of the
+  core's math plugin (`tools/hmd-ts-core/src/parse/math.ts`). A line that is
+  only `$$` opens a block, `markup.math.block.hmd`, and the next line that is
+  only `$$` closes it. `$…$` and `$$…$$` on one line are
+  `markup.math.inline.hmd` when no space or tab follows the opening delimiter
+  or precedes the closing one. A backslash escapes the next character, so
+  `\$5` is prose. `$5 and $10` is prose too, because the second `$` follows
+  a space. A whole `[[link]]` inside math is read as one piece, because the
+  core finds links before it finds math. The preview does not render a link
+  inside math, so no link, embed or anchor is coloured there. The Markdown
+  grammar reads the `[$i$]` of `A[$i$]` as a shortcut reference link and
+  gives its text no patterns, so the card grammar takes that `[` first and
+  the math inside is coloured.
+- Raw HTML. The core renders with `html: false`, so a tag is shown as text,
+  and a link inside an HTML block, an inline tag, a `<script>` or a `<style>`
+  is rendered as a link. The grammar colours it. An HTML comment is masked
+  by the scanner, and a link inside one is not coloured.
+
+`test/tokens.test.ts` runs the grammars through
+`vscode-textmate` with VS Code's Markdown grammar from `tm-grammars`, which is
+how a change here is checked without an editor.
+
 ## Test
 
 ```bash
-npm run -w tools/hmd-vsc-ext test    # renderer under jsdom, protocol, panel, CSP
+npm run -w tools/hmd-vsc-ext test               # unit suites: renderer under jsdom, protocol, panel, CSP
+npm run -w tools/hmd-vsc-ext test:integration   # the extension inside a real VS Code
 ```
 
-The unit suites cover the parts that can be exercised without an editor: the
-webview renderer against jsdom, the store-to-webview protocol, panel and pin
-behaviour, and the content security policy. Everything that needs a real VS Code
-window is the integration suite, which is parked — see the bottom of this file.
+The extension is tested in three layers:
+
+1. **Unit suites**, under vitest, for the parts that can be exercised without
+   an editor: the webview renderer against jsdom, the store-to-webview
+   protocol, panel and pin behaviour, the content security policy, the
+   grammars through `vscode-textmate`, and each Doctor check.
+2. **The Extension Host integration suite**, which runs the built extension
+   inside a downloaded VS Code against fixture workspaces. It is described in
+   [the integration suite](#the-integration-suite) below.
+3. **The visual layer**, which is still read by hand: what the preview looks
+   like, the colours of the grammar, the graph. It is
+   [what to exercise by hand](#what-to-exercise-by-hand).
 
 ## Run it — the Extension Development Host
 
@@ -143,7 +214,12 @@ In order, against `examples/small`. These are the behaviours no unit test sees:
    inline prose. Clicking the header opens the *embedded* card.
 4. **`glossary/index.hmd` line 11.** `[[idempotency]]` renders red with a dashed
    underline; clicking it offers to create the card where the resolver would next
-   have looked.
+   have looked. Change it to `[[../ops/idempotency]]` and click again: the
+   card must appear at `ops/idempotency.hmd`, the folder created with it,
+   and the link must turn blue. Click it again: the card opens, and nothing is
+   written. `[[../../idempotency]]` must be refused with a warning that names
+   HMD003. The rules the action follows are under
+   [Create Missing Card](#create-missing-card).
 5. **The Problems panel.** Exactly one entry, `HMD001` at
    `glossary/index.hmd:11:3`. Cross-check with
    `uv run hmd lint --root examples/small`.
@@ -253,6 +329,46 @@ them should render. What remains ledgered is narrower — `~x~` subscript, setex
 headings, raw HTML (escaped here by design), and column numbers after
 astral-plane characters — and the full list with reasons is
 [`conformance-xfail.json`](../hmd-ts-core/conformance-xfail.json).
+
+## Create Missing Card
+
+The action in `src/commands/createCard.ts` is idempotent. It writes a file
+only when the link does not resolve and nothing is at the path yet, and it
+never overwrites. `planCard` decides what to do, and `cardPathFor` derives the
+path. The rules come from the specification's *Grammar* and *Resolving a
+reference within a directory*, and from the core's `Workspace.resolve`:
+
+| The link | What the action does |
+| --- | --- |
+| resolves | opens the card it resolves to, at the heading or block the fragment names, and writes nothing |
+| is ambiguous (HMD002) | names the candidates, offers to open one, and writes nothing |
+| escapes the namespace (HMD003) | refuses with a warning |
+| is unresolved, and a file is at the path | opens the file and says why the link is still red (for example, the file is not UTF-8, HMD019) |
+| is unresolved, and a folder is at the path | refuses with a warning |
+| is unresolved, and nothing is at the path | creates the card and opens it |
+
+The path for an unresolved link:
+
+| Target | Card created |
+| --- | --- |
+| `[[name]]` | `name.hmd` beside the linking card |
+| `[[/dir/name]]` | `dir/name.hmd` under the root |
+| `[[./name]]`, `[[../dir/name]]` | where the path leads from the linking card's folder |
+| `[[./]]`, `[[../]]`, `[[sub/]]`, `[[./sub/]]`, `[[/]]` | that folder's note, `index.hmd` |
+| `[[sub]]`, `[[./sub]]`, when the folder `sub/` exists | `sub/index.hmd` |
+| `[[sub.hmd]]`, `[[./sub.md]]` | that file, even when the folder `sub/` exists |
+
+A name without an extension binds `sub.hmd` first and `sub/index.hmd` second,
+so either card makes the link resolve. When the folder `sub/` exists, it is a
+module, and its folder note is the card that stands for it. A `sub.hmd` beside
+it would put a card and a module under one name, and would shadow any folder
+note added later (HMD012). So the action creates the folder note.
+
+The unit tests check every row through the core's `Workspace`. They also
+read the folder-note cases of the conformance corpus: each link that the
+expected output resolves must open its card, and each link it leaves
+unresolved must be ambiguous, an escape, or create the card it then resolves
+to.
 
 ## Package the VSIX
 
@@ -507,27 +623,90 @@ is why `media/logo.svg` still ships.
 ```bash
 npm run typecheck && npm run build
 HMD_REQUIRE_PARITY=1 npm test        # both TypeScript suites
+npm run -w tools/hmd-vsc-ext test:integration   # the extension in a real VS Code
 npm run -w tools/hmd-vsc-ext package       # the VSIX is a CI gate too
 ```
 
 Then walk the manual list above if you touched the preview, the protocol, or the
 panel surface.
 
-## The integration suite is parked
+## The integration suite
 
-Written, compiling, and parked on branch `feat/vsc-ext-1` rather than merged. It
-runs the extension inside a real VS Code via `@vscode/test-cli` and covers what
-unit tests cannot: activation, the language id, diagnostics reaching the Problems
-panel, command registration, and a re-lint of an unsaved buffer.
+`test-integration/` runs the built extension inside a real VS Code, with
+`@vscode/test-electron` and mocha. Run it from the repository root, after
+`npm install`:
 
-It does not run on macOS today, and neither blocker is in this code:
-`@vscode/test-electron` 2.5.2 spawns `Contents/MacOS/Electron`, VS Code 1.132
-ships that binary as `Code`, and symlinking around the rename invalidates the
-`.app` signature so macOS kills the process with `SIGKILL`. Untested next step is
-`@vscode/test-electron` 3.1.0. Neither blocker exists on a Linux runner, so when
-this is unparked it belongs in CI under `xvfb-run`, not on a laptop. The harness
-also downloads ~305 MB (~912 MB unpacked) on first run, which is why it is not
-part of `npm test`.
+```bash
+npm run build                                    # once: the extension bundles the core's dist/
+npm run -w tools/hmd-vsc-ext test:integration    # every suite
+cd tools/hmd-vsc-ext && node test-integration/run.mjs vault   # one suite, without the rebuild
+HMD_VSCODE_VERSION=1.148.0 npm run -w tools/hmd-vsc-ext test:integration   # another VS Code
+```
 
-That branch's own README still names the package `packages/vscode-HyperMarkDown`
-— it predates the `tools/` layout and will need the rename when it is unparked.
+The first run downloads VS Code, about 370 MB, into `tools/hmd-vsc-ext/.vscode-test/`,
+which is gitignored and reused after. That download is why the suite is not part
+of `npm test`. `HMD_VSCODE_VERSION` takes `stable` (the default), `insiders`, or a
+version number. A window opens for each suite and closes when it finishes; leave
+it alone while it runs. CI runs the suite in the `vsc-ext-integration` job of
+`.github/workflows/ci.yml`, under `xvfb-run` on Linux.
+
+**How it is put together.** `test-integration/run.mjs` bundles the suites with
+esbuild into `out/test-integration/`, then starts one VS Code window per suite,
+each on a fresh copy of its fixture in the system's temporary directory, with an
+empty user data directory, installed extensions disabled (the built-in ones still run), and
+`HMD_EXTENSION_TEST=1` in the environment. `suite/index.ts` is the entry VS Code
+calls, and it runs the one suite the launcher named.
+
+| Suite | Fixture | What it checks |
+| --- | --- | --- |
+| `vault` | `fixtures/vault/` | The extension activates on its own because the folder holds a `.hmd` file. Every contributed command is registered. The `hmd`, `hql` and `d2` languages and grammars are contributed, and a `.d2` file opens as `d2`. The preview command opens a webview tab and renders the card: `img.png` becomes a webview resource URI, and `gone.png` (missing), an `https:` image (remote images off) and an `http:` image (never loaded) each become a placeholder that keeps the reference and gives the reason. The page's `img-src` has no `https:`. **Create Missing Card** on `[[./new]]` writes `new.hmd` beside the card and the `HMD001` diagnostic clears; asked again, it opens `new.hmd` with no message and leaves its bytes alone; on `other`, which already resolves, it opens `other.hmd` and creates nothing. The Doctor writes one row per check into an `hmd-doctor:` document, every Failed or Warning row says what, why and how to resolve it, the vault, language id and trust rows are Passed, and it runs `hql` and `d2` for their versions |
+| `association` | `fixtures/association/`, whose `.vscode/settings.json` maps `*.hmd` to `markdown` and `*.foo` to `plaintext` | The card opens as `markdown`. The extension warns once, naming the setting. The preview still opens and renders. The Doctor's language-id row is Failed or Warning and names `*.hmd`. **Open .hmd Files as HyperMarkDown** asks in a modal that lists the `*.hmd` entry and not the other one; cancelled, it leaves `settings.json` byte for byte; confirmed, it removes `*.hmd`, keeps `*.foo`, and the open card becomes `hmd` |
+| `novault` | `fixtures/novault/`, a card with no `.hmd/` above it | The extension activates. With the card open the Doctor's Vault row is Failed; with no editor open it is Information |
+| `untrusted` | `fixtures/vault/`, in Restricted Mode | The workspace is untrusted and the extension activates. The preview renders with the same image placeholders. The Doctor's trust row is Information, its language server, `hql` and `d2` rows are Skipped, and no `hql`, `d2` or `hmd-lsp` process is started. Creating a card is refused with a warning |
+| `remote` | `fixtures/vault/`, with `hyperMarkdown.preview.remoteImages` on in the user settings | The `https:` image is shown as written and `img-src` holds `https:`; the `http:` image is still a placeholder, and `img-src` holds neither `http:` nor `*` |
+| `remote-untrusted` | `fixtures/vault/`, the same setting, in Restricted Mode | The `https:` image is a placeholder whose reason is trust, and `img-src` has no `https:` |
+
+**Restricted Mode.** `runTests` in `@vscode/test-electron` always passes
+`--disable-workspace-trust`, so every window it starts is trusted. The launcher
+therefore starts VS Code itself, with the same flags as `runTests`, and leaves
+that one flag out for the untrusted suites. The user settings it writes turn
+the trust prompt off, so the window opens in Restricted Mode without waiting for
+a click.
+
+**What the suite cannot see, and how it gets around that.**
+
+- A webview's DOM is out of reach of an extension test. In a window the
+  launcher started, the extension keeps the last messages each preview posted
+  to its webview and the HTML page each preview was loaded with, and returns
+  them from the commands `hyperMarkdown._test.postedMessages` and
+  `hyperMarkdown._test.webviewHtml` (`src/testHooks.ts`). The commands are
+  registered only when `HMD_EXTENSION_TEST=1`, and they are not in
+  `package.json`, so they never reach the Command Palette of an installed
+  extension.
+- Message boxes and the input box are replaced by recorders
+  (`Prompts` in `suite/helpers.ts`), which keep each message, its buttons, and
+  a modal's detail. A test can queue the answer a modal gets; without one, a
+  modal is answered with its first button. Every other message is dismissed.
+  This works because the test files sit inside the extension's folder, so VS
+  Code hands them the same `vscode` API object as the extension.
+- Programs the extension starts are recorded by wrapping `child_process`
+  (`ChildProcesses` in `suite/helpers.ts`), which is one module object for the
+  whole Extension Host. The trusted vault suite is the positive control: there
+  the Doctor runs `hql --version` and `d2 --version`.
+- A `when` clause cannot be evaluated from a test, so the suite checks that the
+  command runs, not that its button is visible.
+- Token scopes are not exposed to an extension. The grammars are tested through
+  `vscode-textmate` in the unit suite, and the suite here checks only that they
+  are contributed and load as JSON.
+
+**What stays manual** is the visual layer: how the preview looks, the colours
+the grammar and the semantic tokens produce in a theme, the graph's legibility,
+scroll sync, and the live feel of editing. That is
+[what to exercise by hand](#what-to-exercise-by-hand).
+
+**Where it has run.** On macOS (Apple silicon) against VS Code 1.148.0, all six
+suites pass. `@vscode/test-electron` 3.1.0 finds the macOS executable, which is
+now `Contents/MacOS/Code`, by itself; the 2.x releases looked for
+`Contents/MacOS/Electron` and could not start current VS Code on macOS. The Linux
+job runs in CI only, and the Windows job has not run yet; both macOS and Windows
+are allowed to fail in CI until each has passed there.

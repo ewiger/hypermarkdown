@@ -22,6 +22,7 @@ import {
   type DocumentIR,
   type Graph,
   type ProjectConfig,
+  type Resolution,
 } from "@hypermarkdown/core";
 
 import { VsCodeHost } from "./workspaceHost.js";
@@ -109,6 +110,11 @@ export class Vault implements vscode.Disposable {
   /** A card's text as the index holds it, or null when it is not a card. */
   text(rel: string): string | null {
     return this.workspace?.documents.get(rel)?.text ?? null;
+  }
+
+  /** What `pageRef`, written in the card at `source`, resolves to; null before the index loads. */
+  resolve(source: string, pageRef: string): Resolution | null {
+    return this.workspace?.resolve(source, pageRef) ?? null;
   }
 
   diagnostics(): Diagnostic[] {

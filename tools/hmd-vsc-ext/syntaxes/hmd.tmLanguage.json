@@ -4,18 +4,29 @@
   "scopeName": "source.hmd",
   "patterns": [
     { "include": "#frontmatter" },
-    { "include": "#embed" },
-    { "include": "#wikilink" },
-    { "include": "#anchor" },
-    { "include": "#cell-output" },
-    { "include": "source.hmd.fences" },
     { "include": "text.html.markdown" }
   ],
+  "injections": {
+    "L:source.hmd -markup.fenced_code -markup.inline.raw -markup.raw -meta.embedded.block.yaml -meta.fence.guard -comment.block.html -markup.math": {
+      "comment": "The card's own rules, ahead of the Markdown grammar's at every place it reads text: the top level, a paragraph, a heading, a list item, a block quote, and raw HTML, which the preview shows as text. Once a Markdown rule is open only its own patterns apply, and an injection is the one way in. Code spans, fenced and indented code, the frontmatter, HTML comments and math stay out, and so does the guard of the fence grammar, which takes no text and would match again inside itself.",
+      "patterns": [
+        { "include": "#cell-output" },
+        { "include": "source.hmd.fences" },
+        { "include": "#math-block" },
+        { "include": "#math-display" },
+        { "include": "#math-inline" },
+        { "include": "#math-bracket" },
+        { "include": "#embed" },
+        { "include": "#wikilink" },
+        { "include": "#anchor" }
+      ]
+    }
+  },
   "repository": {
     "cell-output": {
       "comment": "The markers around the output a cell wrote: <!-- hql:output id=books hash=… status=ok --> and <!-- /hql:output -->.",
       "name": "comment.block.html meta.cell-output.marker.hmd",
-      "match": "^\\s*(<!--)\\s*(/?hql:output)\\b([^>]*?)\\s*(-->)\\s*$",
+      "match": "(?:^|\\G)\\s*(<!--)\\s*(/?hql:output)\\b([^>]*?)\\s*(-->)\\s*$",
       "captures": {
         "1": { "name": "punctuation.definition.comment.html" },
         "2": { "name": "keyword.other.cell-output.hmd" },
@@ -46,6 +57,40 @@
       },
       "name": "meta.embedded.block.yaml",
       "patterns": [{ "include": "source.yaml" }]
+    },
+    "math-block": {
+      "comment": "A line that is only $$ opens display math, and the next line that is only $$ closes it; a block that is not closed runs to the end of its container. The rule of the core's math plugin (tools/hmd-ts-core/src/parse/math.ts).",
+      "begin": "(^|\\G)[ \\t]*(\\$\\$)[ \\t]*$",
+      "end": "(^|\\G)[ \\t]*(\\$\\$)[ \\t]*$",
+      "name": "markup.math.block.hmd",
+      "beginCaptures": {
+        "2": { "name": "punctuation.definition.math.begin.hmd" }
+      },
+      "endCaptures": {
+        "2": { "name": "punctuation.definition.math.end.hmd" }
+      }
+    },
+    "math-display": {
+      "comment": "$$…$$ on one line, with the smart-dollar rule of the core: no space or tab after the opening delimiter or before the closing one, a backslash escapes the next character, a $$ after a space or a tab closes nothing, and a whole [[link]] is read as one piece, because the preview finds links before math.",
+      "match": "(?<!\\\\)(\\$\\$)(?![ \\t]|$)((?>\\[\\[[^\\[\\]\\n]*\\]\\]|\\\\.|[^\\\\$]|\\$(?!\\$)|(?<=[ \\t])\\$)+?)(?<![ \\t])(\\$\\$)",
+      "name": "markup.math.inline.hmd",
+      "captures": {
+        "1": { "name": "punctuation.definition.math.begin.hmd" },
+        "3": { "name": "punctuation.definition.math.end.hmd" }
+      }
+    },
+    "math-inline": {
+      "comment": "$…$ on one line, by the same rule: \"$5 and $10\" is prose, because the second $ follows a space.",
+      "match": "(?<!\\\\)(\\$)(?![ \\t$]|$)((?>\\[\\[[^\\[\\]\\n]*\\]\\]|\\\\.|[^\\\\$]|(?<=[ \\t])\\$)+?)(?<![ \\t])(\\$)",
+      "name": "markup.math.inline.hmd",
+      "captures": {
+        "1": { "name": "punctuation.definition.math.begin.hmd" },
+        "3": { "name": "punctuation.definition.math.end.hmd" }
+      }
+    },
+    "math-bracket": {
+      "comment": "The [ of A[$i$]. The Markdown grammar reads [$i$] as a shortcut reference link and gives its text no patterns, so the math inside would stay uncoloured; the preview shows it as text with math. Taking the [ here lets math-inline read what follows. A [ followed by ( or [ after its ] is an inline or a full reference link, whose text the injection already reaches.",
+      "match": "(?<![\\]\\\\])\\[(?=(?:[^\\]\\[\\\\\\s]|\\\\[\\]\\[])*\\$(?:[^\\]\\[\\\\\\s]|\\\\[\\]\\[])*\\](?![\\[(]))"
     },
     "embed": {
       "comment": "![[target#fragment|display]]",

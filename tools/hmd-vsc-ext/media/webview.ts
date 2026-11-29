@@ -11,6 +11,7 @@ import type { HostMessage, PreviewMode, WebviewMessage } from "../src/protocol.j
 import { GraphTab } from "./graph.js";
 import {
   collectAnchors,
+  explainFailedImages,
   lineForOffset,
   markRunning,
   offsetForLine,
@@ -169,6 +170,10 @@ function measureChrome(): void {
   document.body.style.setProperty("--hmd-chrome-height", `${chrome.offsetHeight}px`);
 }
 
+// An image that fails to load is replaced by a placeholder that says which
+// image it was, so no failure shows as a bare broken-image icon.
+explainFailedImages(content);
+
 // -- clicks --------------------------------------------------------------
 
 content.addEventListener("click", (event) => {
@@ -185,6 +190,17 @@ content.addEventListener("click", (event) => {
       anchors = collectAnchors(content);
     }
     event.preventDefault();
+    return;
+  }
+
+  // The button on a web image the preview did not load. Its link to the
+  // address is an ordinary link, handled below with every other one.
+  const imageAction = target.closest<HTMLElement>(".hmd-image-placeholder [data-hmd-action]");
+  if (imageAction !== null) {
+    event.preventDefault();
+    if (imageAction.dataset["hmdAction"] === "remoteImagesSetting") {
+      vscode.postMessage({ type: "remoteImagesSetting" });
+    }
     return;
   }
 

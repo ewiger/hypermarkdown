@@ -12,8 +12,10 @@ import * as vscode from "vscode";
 import { stripSuffix } from "@hypermarkdown/core";
 
 import type { VaultCatalog } from "../catalog.js";
+import { recordShell } from "../testHooks.js";
 import { PreviewController } from "./controller.js";
 import { shellFor } from "./html.js";
+import { REMOTE_IMAGES_SETTING } from "./images.js";
 
 export const VIEW_TYPE = "hyperMarkdown.previewPanel";
 
@@ -56,7 +58,7 @@ export class PreviewPanel implements vscode.Disposable {
     extensionUri: vscode.Uri,
   ) {
     panel.iconPath = vscode.Uri.joinPath(extensionUri, "media", "logo.svg");
-    panel.webview.html = shellFor(panel.webview, extensionUri);
+    panel.webview.html = recordShell(shellFor(panel.webview, extensionUri));
 
     // The panel is the only object that knows which column it occupies, and
     // the controller must not reveal source into it.
@@ -69,6 +71,19 @@ export class PreviewPanel implements vscode.Disposable {
         else if (PreviewPanel.active === this) PreviewPanel.active = undefined;
       }),
       panel.onDidDispose(() => this.dispose()),
+      // The roots are the workspace folders, so they move when the folders
+      // do. Setting them reloads the page, which asks for the card again.
+      vscode.workspace.onDidChangeWorkspaceFolders(() => {
+        panel.webview.options = webviewOptions(extensionUri);
+      }),
+      // The content policy is fixed when the page loads, and the remote-images
+      // setting and workspace trust both change it. A new shell reloads the
+      // page, and the page asks for the card again, so the images are decided
+      // afresh under the new policy.
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (event.affectsConfiguration(REMOTE_IMAGES_SETTING)) this.reload(extensionUri);
+      }),
+      vscode.workspace.onDidGrantWorkspaceTrust(() => this.reload(extensionUri)),
     );
 
     PreviewPanel.panels.add(this);
@@ -132,6 +147,11 @@ export class PreviewPanel implements vscode.Disposable {
     return this.controller.togglePin();
   }
 
+  /** Load the page again under the policy the settings ask for now. */
+  private reload(extensionUri: vscode.Uri): void {
+    this.panel.webview.html = recordShell(shellFor(this.panel.webview, extensionUri));
+  }
+
   /** Tear down every live preview, for the extension's own disposal. */
   /** True while at least one preview tab exists. */
   static get isOpen(): boolean {
@@ -171,10 +191,23 @@ function resolveColumn(column: vscode.ViewColumn): vscode.ViewColumn | undefined
   return vscode.window.tabGroups.activeTabGroup?.viewColumn;
 }
 
-function webviewOptions(extensionUri: vscode.Uri): vscode.WebviewOptions {
+/**
+ * What the webview may run and read.
+ *
+ * It reads the extension's own `media` folder for its script and styles, and
+ * the workspace folders for a card's images (issue 0113). Not one vault: a
+ * preview tab follows cards from vault to vault, and changing the roots
+ * reloads the page. Not wider: an image may leave its vault but not the
+ * workspace, the same bound a plain link keeps.
+ */
+export function webviewOptions(extensionUri: vscode.Uri): vscode.WebviewOptions {
+  const folders = vscode.workspace.workspaceFolders ?? [];
   return {
     enableScripts: true,
-    localResourceRoots: [vscode.Uri.joinPath(extensionUri, "media")],
+    localResourceRoots: [
+      vscode.Uri.joinPath(extensionUri, "media"),
+      ...folders.map((folder) => folder.uri),
+    ],
   };
 }
 

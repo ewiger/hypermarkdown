@@ -1,6 +1,6 @@
 # 0113 — A relative image in a card is not shown in the preview
 
-**Column**: todo
+**Column**: doing
 **Opened**: 2026-11-13
 **Found by**: reading the preview's code while checking it against issue 0010.
 Not yet reproduced in a running editor, and reproducing it is the first step

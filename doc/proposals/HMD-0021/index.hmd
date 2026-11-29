@@ -458,7 +458,8 @@ its arrival is additive:
 ### 11. Webview hardening
 
 - The webview is created with `enableScripts: true`, `localResourceRoots`
-  limited to the extension's own `media/` directory, and `retainContextWhenHidden`
+  limited to the extension's own `media/` directory and the workspace folders,
+  so that a card's relative image can load, and `retainContextWhenHidden`
   **off** — state is rehydrated from a `render` message instead, because
   retaining context costs memory in every window for the whole session.
 - The content security policy is pinned:
@@ -474,6 +475,26 @@ script-src 'nonce-{nonce}';
 - `default-src 'none'` and the absence of `connect-src` mean the preview cannot
   reach the network at all (VSX-062). KaTeX fonts are bundled locally, per
   HMD-0020 §3.3, precisely so this policy can hold.
+- The policy has one explicit exception, which the user decided on 2026-11-25.
+  The setting `hyperMarkdown.preview.remoteImages` lets the preview load
+  images from `https:` addresses. The setting is off by default. It has
+  application scope, so only the reader's own user settings can turn it on,
+  and the host reads the user value alone; a workspace's settings cannot turn
+  it on. When the reader turns it on and the workspace is trusted, the host
+  adds `https:` to `img-src` and to no other directive. The host never adds
+  `http:`, a wildcard, or any other scheme. In an untrusted workspace the host
+  leaves `img-src` as above, even when the reader turned the option on. Changing the setting, or granting
+  trust, reloads the open previews under the new policy.
+- The preview never replaces an image with a bare broken-image icon. When the
+  host does not show an image, it writes a placeholder in its place. The
+  placeholder gives the alt text, the reference as the card wrote it, and the
+  reason: no file at the path, a file that cannot be read, a folder, a path
+  outside every workspace folder, a scheme the preview does not load, an
+  `http:` address, or a web image while remote images are off. A web image
+  that is off also offers a link that opens the address in the browser,
+  through the same path as any other link, and a button that opens the
+  setting. When an image fails to load in the webview, the renderer swaps in
+  the same placeholder, built with DOM calls and not from a string.
 - A fresh nonce MUST be generated per webview load, from
   `crypto.getRandomValues`.
 - `style-src 'unsafe-inline'` is permitted only because VS Code injects theme
