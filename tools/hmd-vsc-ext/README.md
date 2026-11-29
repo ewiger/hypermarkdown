@@ -140,6 +140,7 @@ not written yet.
 | `hyperMarkdown.diagnostics.scope` | `workspace` | Publish diagnostics for every indexed card — in every vault opened this session — or only for open ones. |
 | `hyperMarkdown.diagram.d2Path` | `""` | A `d2` to draw diagrams with instead of the bundled one. |
 | `hyperMarkdown.diagram.mermaidPath` | `""` | A `merman-cli` to draw Mermaid diagrams with instead of the bundled one. Empty uses the bundled `merman-cli`, falling back to `merman-cli` on `PATH`. |
+| `hyperMarkdown.diagram.mermaidLayoutLimit` | `250000` | How much layout work `merman-cli` may spend on one Mermaid diagram. A diagram that needs more is not drawn, and the preview says how many units it needs. Raise it to draw a larger diagram. |
 | `hyperMarkdown.languageServer.enabled` | `true` | Start `hmd-lsp` for `.hmd` files. It never starts in an untrusted or a virtual workspace. |
 | `hyperMarkdown.languageServer.path` | `""` | An `hmd-lsp` to start instead of the default. Empty uses the bundled one, falling back to `hmd-lsp` on `PATH`. |
 | `hyperMarkdown.hql.path` | `""` | An `hql` to run cells with instead of the bundled one. Empty uses the bundled `hql`, falling back to `hql` on `PATH`. A shell alias is not on `PATH`. |

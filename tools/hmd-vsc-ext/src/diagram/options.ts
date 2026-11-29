@@ -39,7 +39,12 @@ function rendererPaths(extensionUri: vscode.Uri, setting: string, program: strin
 export function diagramOptions(extensionUri: vscode.Uri): DiagramEngineOptions {
   return {
     ...rendererPaths(extensionUri, "diagram.d2Path", "d2"),
-    mermaid: rendererPaths(extensionUri, "diagram.mermaidPath", "merman-cli"),
+    mermaid: {
+      ...rendererPaths(extensionUri, "diagram.mermaidPath", "merman-cli"),
+      layoutLimit: vscode.workspace
+        .getConfiguration("hyperMarkdown")
+        .get<number>("diagram.mermaidLayoutLimit"),
+    },
   };
 }
 

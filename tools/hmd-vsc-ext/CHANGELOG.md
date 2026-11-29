@@ -21,6 +21,29 @@ against
 
 ## [Unreleased]
 
+## [0.8.1] — 2026-11-30
+
+### Fixed
+
+- **An ordinary Mermaid flowchart was refused.** A flowchart of 14 nodes and
+  21 edges was not drawn, and the preview showed the renderer's message:
+  ``resource limit `max_layout_work_units` exceeded``. The renderer's own
+  limit on layout work, 125,000 units, is too low for a diagram an author
+  writes by hand. The limit is now 250,000 units.
+
+### Added
+
+- **`hyperMarkdown.diagram.mermaidLayoutLimit`.** The setting holds the limit
+  on the layout work of one Mermaid diagram, and its default is 250,000. Raise
+  it to draw a larger diagram. The preview redraws when the setting changes. A
+  render still stops after 2 seconds, whatever the limit is.
+
+### Changed
+
+- **A diagram over the limit says what to change.** The preview states how
+  many units of layout work the diagram needs, what the limit is, and that
+  `hyperMarkdown.diagram.mermaidLayoutLimit` is the setting to raise.
+
 ## [0.8.0] — 2026-11-30
 
 ### Added

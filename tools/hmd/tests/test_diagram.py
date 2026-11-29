@@ -248,6 +248,7 @@ def test_mermaid_is_asked_for_svg_text_on_stdin_within_the_bound():
     assert args[args.index("--font-measurement") + 1] == "native"
     assert args[args.index("--resource-profile") + 1] == "constrained"
     assert args[args.index("--operation-timeout-ms") + 1] == str(diagram.TIMEOUT_SECONDS * 1000)
+    assert args[args.index("--resource-limit") + 1] == "max_layout_work_units=250000"
 
 
 def test_the_engine_runs_the_binary_it_was_given_with_its_arguments(tmp_path):
@@ -285,3 +286,16 @@ def test_the_real_mermaid_engine_draws_text_labels_deterministically():
 def test_the_real_mermaid_engine_reports_a_syntax_error():
     result = diagram.MermaidEngine().render("flowchart TD\n  A --> --> [\n")
     assert result.svg is None and "parse error" in result.failure
+
+
+@pytest.mark.skipif(not diagram.MermaidEngine().available, reason="no merman-cli binary on PATH")
+def test_the_real_mermaid_engine_draws_a_flowchart_its_own_limit_refuses():
+    """15 nodes and 20 edges need 125,458 units of layout work (issue 0120).
+
+    The renderer's `constrained` profile allows 125,000.
+    """
+    edges = "A-B A-C A-G B-D B-I C-D C-E C-F E-F F-G H-D D-J G-I G-J I-K J-K L-F M-F N-E O-E"
+    lines = [f"  {a} --> {b}" for a, b in (edge.split("-") for edge in edges.split())]
+    result = diagram.MermaidEngine().render("flowchart TD\n" + "\n".join(lines) + "\n")
+    assert result.failure is None
+    assert result.svg and result.svg.startswith("<svg")

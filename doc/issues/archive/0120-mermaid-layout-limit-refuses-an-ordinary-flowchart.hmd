@@ -1,0 +1,87 @@
+# 0120 — The Mermaid layout limit refuses an ordinary flowchart
+
+**Column**: done — closed 2026-11-30
+**Opened**: 2026-11-30
+**Related**: [the extension's tracker](../../status/vsc-ext.hmd),
+[the tracker of `hmd`](../../status/hmd.hmd),
+[HMD-0034](../../proposals/HMD-0034/index.hmd),
+[the Mermaid card](../0115-mermaid-diagrams-on-par-with-d2.hmd)
+
+## The problem
+
+A `mermaid#show` cell with a flowchart of 14 nodes and 21 edges was not drawn.
+The preview showed the source and this reason:
+
+```text
+resource limit `max_layout_work_units` exceeded during layout_model: actual=127582 maximum=125000 cause=ceiling
+```
+
+The flowchart is a dependency graph of the crates of one project. It is a
+diagram that an author writes by hand, and nothing about it is unusual.
+
+## The cause
+
+Both tools run `merman-cli` with `--resource-profile constrained`. That profile
+is the renderer's strictest resource policy, meant for diagrams from strangers.
+The renderer counts the steps of its layout, and the profile stops the layout
+at 125,000 units. This flowchart needs 127,582.
+
+The cost does not follow the size of a diagram in a simple way. A generated
+graph of 160 nodes with two edges for each node costs 160 units. The flowchart
+above costs 127,582 because many of its edges cross several ranks.
+
+No change to the source that keeps the meaning of the diagram gets it under
+the limit, measured with `merman-cli` 0.11.0:
+
+| Change | Layout work | Result |
+| --- | --- | --- |
+| As written | 127,582 | not drawn |
+| `flowchart LR` in place of `flowchart TD` | 127,507 | not drawn |
+| Every label on one line | 127,232 | not drawn |
+| One edge removed | 125,138 to 125,282 | not drawn |
+
+The error also names a budget of the renderer that no author has heard of, and
+it does not say what to change.
+
+## The decision
+
+- **Both tools raise the layout limit to 250,000 units.** They keep the
+  `constrained` profile and add one flag,
+  `--resource-limit max_layout_work_units=250000`. Every other budget of the
+  profile stays as it is.
+- **The limit is a setting in the extension.**
+  `hyperMarkdown.diagram.mermaidLayoutLimit` holds it, and 250,000 is its
+  default. An author with a larger diagram raises the number.
+- **The error names the setting.** When the renderer stops at the layout
+  limit, the preview says how many units the diagram needs, what the limit is,
+  and which setting to raise. Every other failure of the renderer is shown as
+  the renderer wrote it.
+- **`hmd` has the number as a constant.** The site build uses
+  `MAX_LAYOUT_WORK_UNITS` in `diagram.py`. It has no option for it yet.
+- **The 2-second render bound does not change.** The flowchart above draws in
+  under half a second with the new limit. A diagram that needs more time than
+  2 seconds is still stopped, whatever the layout limit is, so a larger limit
+  does not remove the bound on a render.
+
+`--resource-profile interactive` also draws the flowchart. It was not chosen
+because it loosens every budget of the renderer, and only one budget was too
+low.
+
+## Done when
+
+- [x] The flowchart above draws in the preview and in a site build.
+- [x] `hyperMarkdown.diagram.mermaidLayoutLimit` changes the limit, and the
+      preview redraws when the setting changes.
+- [x] A value that is not a whole number of at least 1 means the default.
+- [x] A diagram over the limit says which setting to raise.
+- [x] Both suites test the flag, and both draw, with the real renderer, a
+      flowchart that the profile's own limit refuses.
+- [x] [HMD-0034](../../proposals/HMD-0034/index.hmd) states the flag.
+- [x] Released in the extension 0.8.1 and in `hmd` 0.6.1.
+
+## Not in this card
+
+- An option for the limit in the site build.
+- A layout limit for D2. `d2` has no such budget.
+- The limit as a constant in `@hypermarkdown/core`, beside the other shared
+  bounds. That needs a release of the core, and this fix did not wait for one.

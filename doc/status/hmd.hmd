@@ -231,6 +231,14 @@ work:
   - kind: done
     tags: [site, cells]
     text: >-
+      **The Mermaid layout limit is 250,000 units** — `merman-cli` is run with
+      `--resource-limit max_layout_work_units=250000`, from
+      `diagram.MAX_LAYOUT_WORK_UNITS`. The renderer's own limit of 125,000
+      refused a flowchart of 14 nodes and 21 edges. The extension uses the
+      same default; released in 0.6.1 [issue 0120].
+  - kind: done
+    tags: [site, cells]
+    text: >-
       **Mermaid diagrams and diagram cells in the site build** — a
       `mermaid#show` cell is drawn through `merman-cli` and a `d2#show` cell
       through `d2`, by one engine class with the same 64 KiB, 2 s, and
@@ -485,7 +493,8 @@ conformance corpus passes with no expected-failure ledger. The tool's own
 version is separate: 0.5.0, released on 2026-11-25, carries the 0.1 rules and
 the corrected resolution algorithm, and 0.5.1, the same day, says "vault not
 found" the way git does. 0.6.0, released on 2026-11-30, draws Mermaid diagrams
-and diagram cells in the site build. The test suite, the
+and diagram cells in the site build, and 0.6.1, the same day, raises the limit
+on the layout work of a Mermaid diagram. The test suite, the
 shared corpus, three lint runs over real trees, and a site build stand behind
 that. `hypermarkdown` is on PyPI through a trusted publisher, each tool owns
 its own README, changelog, licence, and guide, and the repository root is a
@@ -582,6 +591,7 @@ work
 | Shipped                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Tags            |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
 | **`merman-cli` is installed where the site is built** — toolchain 0.7.0 carries it, the pin in `toolchain.json` names that release, and CI and the Pages deploy check `merman-cli --version` beside `d2 --version`. A `mermaid#show` cell on the published site is drawn, and the tests against the real renderer run in CI.                                                                                                                                                                                                                                                                                                                                        | site, ci        |
+| **The Mermaid layout limit is 250,000 units** — `merman-cli` is run with `--resource-limit max_layout_work_units=250000`, from `diagram.MAX_LAYOUT_WORK_UNITS`. The renderer's own limit of 125,000 refused a flowchart of 14 nodes and 21 edges. The extension uses the same default; released in 0.6.1 [issue 0120].                                                                                                                                                                                                                                                                                                                                              | site, cells     |
 | **Mermaid diagrams and diagram cells in the site build** — a `mermaid#show` cell is drawn through `merman-cli` and a `d2#show` cell through `d2`, by one engine class with the same 64 KiB, 2 s, and 64-entry bounds, the same `data:` image, and the same labelled placeholder when a renderer is missing. A plain `mermaid` fence is a code block. `diagram.py` gains `MermaidEngine`, `CELL_KINDS`, and `engine_name`; released in 0.6.0.                                                                                                                                                                                                                        | site, cells     |
 | **"Vault not found" when no `.hmd/` is above the start directory** — the error reads the way git's does outside a repository and says to run `hmd init` or pass `--root`; the README no longer describes the `wiki` setting or the `--wiki` flag; released in 0.5.1                                                                                                                                                                                                                                                                                                                                                                                                 | config, cli     |
 | **`location_path` names the namespace root** — the setting formerly called `wiki`, read relative to the vault with the default `.`, the vault itself, instead of `doc/wiki`; no alias. `hmd init --location-path` replaces `--wiki`, and with no flag creates no directory; released in 0.5.0.                                                                                                                                                                                                                                                                                                                                                                      | config          |
@@ -631,7 +641,7 @@ work
 <!-- hql:output hash=4aad2eff54ad status=ok -->
 | Tag      | Open | Broken | Limitations | Done | Questions |
 | -------- | ---- | ------ | ----------- | ---- | --------- |
-| cells    | 1    | 0      | 0           | 1    | 0         |
+| cells    | 1    | 0      | 0           | 2    | 0         |
 | ci       | 0    | 0      | 0           | 1    | 0         |
 | cli      | 0    | 0      | 0           | 4    | 3         |
 | config   | 0    | 0      | 0           | 4    | 2         |
@@ -645,7 +655,7 @@ work
 | rename   | 1    | 0      | 3           | 1    | 2         |
 | resolver | 1    | 0      | 0           | 2    | 1         |
 | scanner  | 0    | 2      | 0           | 0    | 0         |
-| site     | 1    | 1      | 0           | 6    | 1         |
+| site     | 1    | 1      | 0           | 7    | 1         |
 | tests    | 1    | 0      | 0           | 1    | 1         |
 <!-- /hql:output -->
 
@@ -689,6 +699,7 @@ work
 
 ## Changelog
 
+- 2026-11-30: 0.6.1. Status names it, and a Done row for the Mermaid layout limit.
 - 2026-11-30: 0.6.0. Status names it, and the Done row for Mermaid diagrams and diagram cells in the site build says released.
 - 2026-11-25: the language server leaves this tracker. It is a Rust program, `hmd-lsp`, tracked in `lsp.hmd` [HMD-0033]. Its blocked row and its three questions are gone, and the two index rows move to the backlog without the `lsp` tag.
 - 2026-11-25: the HQL path row is withdrawn. HMD-0032 is a design draft and is not ready to implement; the row returns when the record is accepted.

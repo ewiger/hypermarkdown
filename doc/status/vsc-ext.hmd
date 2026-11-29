@@ -29,7 +29,9 @@ embeds in [`ts-core.hmd`](ts-core.hmd), the Rust resolver in
 
 ## Status
 
-**`0.8.0` is released to both galleries, and cards are notebooks.** It
+**`0.8.1` is released, and cards are notebooks.** It raises the limit on the
+layout work of a Mermaid diagram, which refused an ordinary flowchart, and
+makes the limit a setting. 0.8.0, released to both galleries the same day,
 draws Mermaid and D2 diagram cells, and its build carries the Mermaid
 renderer. It has a Doctor command, and it explains every image the preview
 does not show. 0.7.0 colours HQL and cells in any language, and carries the
@@ -132,6 +134,13 @@ preview, and the placeholders in a theme.
 
 ## Done
 
+- **The Mermaid layout limit is a setting** — `merman-cli` is run with
+  `--resource-limit max_layout_work_units`, from
+  `hyperMarkdown.diagram.mermaidLayoutLimit`, 250,000 by default. The
+  renderer's own limit of 125,000 refused a flowchart of 14 nodes and 21
+  edges. A diagram over the limit says how many units it needs and names the
+  setting, and the preview redraws when the setting changes; released in
+  0.8.1 [issue 0120] [[hmd-0034#specification]].
 - **The build carries the Mermaid renderer** — every platform build holds
   `merman-cli` 0.11.0 in `toolchain/bin/`, from toolchain 0.7.0, so a Mermaid
   cell draws on a fresh install. The release workflow checks each VSIX for it,
@@ -306,6 +315,8 @@ npm run -w tools/hmd-vsc-ext package
 
 ## Changelog
 
+- 2026-11-30: 0.8.1. Status names it, and a Done row for the Mermaid layout
+  limit as a setting.
 - 2026-11-30: 0.8.0. Status names it. The Done rows for diagram cells, Mermaid
   in the preview, the Mermaid renderer in the build, zoom, and the diagrams
   example say released. The integration suite ran in CI on Linux, macOS, and
