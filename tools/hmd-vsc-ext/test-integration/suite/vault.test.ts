@@ -41,6 +41,7 @@ const COMMANDS = [
   "hyperMarkdown.removeAssociation",
   "hyperMarkdown.runCell",
   "hyperMarkdown.runAllCells",
+  "hyperMarkdown.showDiagram",
 ];
 
 describe("vault: a trusted window on a vault", () => {
