@@ -204,7 +204,8 @@ describe("vault: a trusted window on a vault", () => {
 
       await waitFor(
         "new.hmd in the active editor",
-        () => vscode.window.activeTextEditor?.document.uri.fsPath === created,
+        // `fsPath` writes a Windows drive letter in lower case, so compare two of them.
+        () => vscode.window.activeTextEditor?.document.uri.fsPath === vscode.Uri.file(created).fsPath,
       );
       assert.deepEqual(prompts.shown.slice(shownBefore), [], "the second run showed a message");
       assert.ok(readFileSync(created).equals(before), "new.hmd changed on disk");
@@ -223,7 +224,8 @@ describe("vault: a trusted window on a vault", () => {
 
       await waitFor(
         "other.hmd in the active editor",
-        () => vscode.window.activeTextEditor?.document.uri.fsPath === other,
+        // `fsPath` writes a Windows drive letter in lower case, so compare two of them.
+        () => vscode.window.activeTextEditor?.document.uri.fsPath === vscode.Uri.file(other).fsPath,
       );
       assert.deepEqual(prompts.shown.slice(shownBefore), [], "opening a card showed a message");
       assert.ok(readFileSync(other).equals(before), "other.hmd changed on disk");
