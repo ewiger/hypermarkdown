@@ -7,6 +7,12 @@ nav:
 
 ## News and updates
 
+**2026-11-30 — VS Code extension 0.8.1, `hmd` 0.6.1.** A Mermaid flowchart
+of ordinary size was refused with a resource limit error. Both tools now allow
+twice the layout work. In the extension the limit is the setting
+`hyperMarkdown.diagram.mermaidLayoutLimit`, and a diagram over the limit names
+that setting.
+
 **2026-11-30 — VS Code extension 0.8.0, `hmd` 0.6.0, `@hypermarkdown/core`
 0.5.0.** Mermaid is drawn. A fence that opens `mermaid#show` or `d2#show` is a
 diagram cell: the preview shows the drawing, keeps the source behind **Code**,
@@ -86,11 +92,11 @@ type; the preview needs no Python.
 | | Version | Install from |
 | --- | --- | --- |
 | **HyperMarkDown**, the language | 0.1.1 | [specification](../wiki/hmd-lang-spec.hmd) |
-| **`hmd`** — CLI, library, MkDocs plugin | 0.6.0 | [PyPI](https://pypi.org/project/hypermarkdown/) |
+| **`hmd`** — CLI, library, MkDocs plugin | 0.6.1 | [PyPI](https://pypi.org/project/hypermarkdown/) |
 | **`@hypermarkdown/core`** — TypeScript | 0.5.0 | [npm](https://www.npmjs.com/package/@hypermarkdown/core) |
 | **`hypermarkdown`** — Rust resolver | 0.3.0 | [crates.io](https://crates.io/crates/hypermarkdown) |
 | **`hmd-semantics`** — semantic index | 0.2.0 | [PyPI](https://pypi.org/project/hypermarkdown-semantics/) |
-| **`hmd-vsc-ext`** — VS Code | 0.8.0 | [Marketplace](https://marketplace.visualstudio.com/items?itemName=hypermarkdown.hmd), [Open VSX](https://open-vsx.org/extension/hypermarkdown/hmd) |
+| **`hmd-vsc-ext`** — VS Code | 0.8.1 | [Marketplace](https://marketplace.visualstudio.com/items?itemName=hypermarkdown.hmd), [Open VSX](https://open-vsx.org/extension/hypermarkdown/hmd) |
 | **`hql`** — the Hyper Query Language | 0.8.0 | [crates.io](https://crates.io/crates/hql), [releases](https://github.com/ewiger/hql/releases) |
 
 The **HMD language specification** versions independently of the tools, and

@@ -48,6 +48,12 @@ TIMEOUT_SECONDS = 2
 MAX_SOURCE_BYTES = 64 * 1024
 CACHE_ENTRIES = 64
 
+#: How many units of layout work `merman-cli` may spend on one Mermaid diagram.
+#: Its `constrained` profile stops at 125,000, and a flowchart of 14 nodes and
+#: 21 edges needs 127,582 (issue 0120). The extension's default is the same
+#: number, and there it is the setting `hyperMarkdown.diagram.mermaidLayoutLimit`.
+MAX_LAYOUT_WORK_UNITS = 250_000
+
 #: Default for `Engine(executable=…)`, distinguishing "find one" from "none".
 DISCOVER = "\0discover"
 
@@ -176,7 +182,7 @@ class D2Engine(Engine):
 class MermaidEngine(Engine):
     """Draws Mermaid through `merman-cli`, which needs no browser.
 
-    Four flags say what `d2` needs no flag for. `resvg-safe` draws labels as
+    Five flags say what `d2` needs no flag for. `resvg-safe` draws labels as
     SVG text: Mermaid's default is HTML inside `foreignObject`, which an
     `<img>` does not show. `native` measures each label with a font this
     machine has: the default measures with approximate widths, the label's box
@@ -184,6 +190,8 @@ class MermaidEngine(Engine):
     `constrained` is the renderer's resource policy for
     input nobody vetted. The operation timeout is its own deadline, set to the
     bound the process is killed at anyway.
+    The resource limit raises one budget of that policy, the layout work, which
+    the policy sets too low for a diagram an author writes by hand.
     """
 
     name = "mermaid"
@@ -202,6 +210,8 @@ class MermaidEngine(Engine):
         "constrained",
         "--operation-timeout-ms",
         str(TIMEOUT_SECONDS * 1000),
+        "--resource-limit",
+        f"max_layout_work_units={MAX_LAYOUT_WORK_UNITS}",
         "--quiet",
     )
 

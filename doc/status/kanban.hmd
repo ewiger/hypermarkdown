@@ -63,7 +63,7 @@ then the archive.
 | todo    | 9      |
 | doing   | 3      |
 | done    | 0      |
-| archive | 27     |
+| archive | 28     |
 <!-- /hql:output -->
 
 ## Board
@@ -118,6 +118,7 @@ issues
 <!-- hql:output hash=b6e6de913a2f status=ok -->
 | id   | title                                                                           |
 | ---- | ------------------------------------------------------------------------------- |
+| 0120 | The Mermaid layout limit refuses an ordinary flowchart                          |
 | 0117 | A language server, written in Rust                                              |
 | 0116 | Vault not found: the extension should say so and offer to initialize one        |
 | 0112 | A plain Markdown link in the preview does nothing                               |

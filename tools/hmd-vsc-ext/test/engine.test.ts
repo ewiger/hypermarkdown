@@ -17,7 +17,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { DiagramEngine } from "../src/diagram/engine.js";
+import { DiagramEngine, explainFailure, mermaidLayoutLimit } from "../src/diagram/engine.js";
 
 const dir = mkdtempSync(join(tmpdir(), "hmd-engine-"));
 
@@ -149,6 +149,44 @@ describe("the Mermaid renderer", () => {
     expect(svg).toContain("--font-measurement native");
     expect(svg).toContain("--resource-profile constrained");
     expect(svg).toContain("--operation-timeout-ms 2000");
+    expect(svg).toContain("--resource-limit max_layout_work_units=250000");
+  });
+
+  it("takes the layout limit from the setting, and the default when the setting is unusable", async () => {
+    const path = fakeMerman("merman-limit");
+    const args = async (layoutLimit: number | null | undefined): Promise<string> => {
+      const engine = new DiagramEngine({ mermaid: { configuredPath: path, layoutLimit } });
+      return decode((await engine.render("flowchart LR\n  a --> b\n", "mermaid")).dataUri);
+    };
+    expect(await args(900_000)).toContain("max_layout_work_units=900000");
+    for (const unusable of [undefined, null, 0, -5, 1.5, Number.NaN]) {
+      expect(await args(unusable)).toContain("max_layout_work_units=250000");
+    }
+    expect(mermaidLayoutLimit(1)).toBe(1);
+  });
+
+  it("names the setting when the renderer stops at the layout limit", async () => {
+    const path = join(dir, "merman-over");
+    writeFileSync(
+      path,
+      "#!/bin/sh\ncat >/dev/null\n" +
+        "echo 'resource limit `max_layout_work_units` exceeded during layout_model: " +
+        "actual=127582 maximum=125000 cause=ceiling' >&2\nexit 1\n",
+    );
+    chmodSync(path, 0o755);
+    const engine = new DiagramEngine({ mermaid: { configuredPath: path } });
+    const { dataUri, failure } = await engine.render("flowchart LR\n  a --> b\n", "mermaid");
+    expect(dataUri).toBeNull();
+    expect(failure).toBe(
+      "this diagram needs 127582 units of layout work, and the limit is 125000. " +
+        "Raise the setting `hyperMarkdown.diagram.mermaidLayoutLimit` to draw it",
+    );
+  });
+
+  it("passes every other failure on as the renderer wrote it", () => {
+    const other = "resource limit `max_source_bytes` exceeded during parse: actual=9 maximum=1";
+    expect(explainFailure(other)).toBe(other);
+    expect(explainFailure("Diagram parse error")).toBe("Diagram parse error");
   });
 
   it("prefers the configured path, then the bundled binary, then PATH", async () => {
@@ -276,6 +314,27 @@ describe.skipIf(MERMAN_BIN === undefined)("against the real merman-cli", () => {
     expect(dataUri).toBeNull();
     expect(failure).toContain("parse error");
     expect(failure!.split("\n")).toHaveLength(1);
+  });
+
+  // 15 nodes and 20 edges, which need 125,458 units of layout work: more than
+  // the 125,000 the renderer's `constrained` profile allows (issue 0120).
+  const CROSSING =
+    "flowchart TD\n  A --> B\n  A --> C\n  A --> G\n  B --> D\n  B --> I\n  C --> D\n  C --> E\n  C --> F\n  E --> F\n  F --> G\n  H --> D\n  D --> J\n  G --> I\n  G --> J\n  I --> K\n  J --> K\n  L --> F\n  M --> F\n  N --> E\n  O --> E\n";
+
+  it("draws a flowchart that the renderer's own limit refuses", async () => {
+    const { dataUri, failure } = await real().render(CROSSING, "mermaid");
+    expect(failure).toBeNull();
+    expect(decode(dataUri).startsWith("<svg")).toBe(true);
+  });
+
+  it("names the setting when a diagram needs more than the limit", async () => {
+    const engine = new DiagramEngine({
+      mermaid: { configuredPath: MERMAN_BIN!, layoutLimit: 125_000 },
+    });
+    const { dataUri, failure } = await engine.render(CROSSING, "mermaid");
+    expect(dataUri).toBeNull();
+    expect(failure).toMatch(/needs \d+ units of layout work, and the limit is 125000/);
+    expect(failure).toContain("hyperMarkdown.diagram.mermaidLayoutLimit");
   });
 });
 

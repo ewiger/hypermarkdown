@@ -15,7 +15,7 @@ from .config import Config, ConfigError
 from .model import Diagnostic, Document, Link, Span
 from .resolve import Outcome, Resolution, Workspace
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 
 __all__ = [
     "Config",

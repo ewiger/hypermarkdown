@@ -166,7 +166,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (event.affectsConfiguration("hyperMarkdown.root")) void catalog.rebuild();
       else if (
         event.affectsConfiguration("hyperMarkdown.diagram.d2Path") ||
-        event.affectsConfiguration("hyperMarkdown.diagram.mermaidPath")
+        event.affectsConfiguration("hyperMarkdown.diagram.mermaidPath") ||
+        event.affectsConfiguration("hyperMarkdown.diagram.mermaidLayoutLimit")
       ) {
         catalog.refreshDiagramEngine();
       } else if (event.affectsConfiguration("hyperMarkdown.hql.path")) {

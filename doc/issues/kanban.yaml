@@ -23,8 +23,8 @@ board:
     { name: "done", description: "Issues that have been completed." }
   ]
   # One counter per stream, because the numbering is split (see the header):
-  # the Python line's next issue is 0027, the editor line's is 0120.
-  last_id: 119 # highest assigned overall; per stream — Python 26, editor 119
+  # the Python line's next issue is 0027, the editor line's is 0121.
+  last_id: 120 # highest assigned overall; per stream — Python 26, editor 120
   items:
     backlog:
       - id: "0026"
@@ -93,6 +93,9 @@ board:
         title: "The extension goes quiet without saying why: a Doctor command"
         file: 0119-a-doctor-command-for-the-extension.hmd
     done:
+      - id: "0120"
+        title: "The Mermaid layout limit refuses an ordinary flowchart"
+        file: "archive/0120-mermaid-layout-limit-refuses-an-ordinary-flowchart.hmd"
       - id: "0117"
         title: "A language server, written in Rust"
         file: "archive/0117-a-language-server-in-rust.hmd"

@@ -60,7 +60,59 @@ export interface RendererPaths {
  * The paths at the top level are `d2`'s, and `mermaid` holds `merman-cli`'s.
  */
 export interface DiagramEngineOptions extends RendererPaths {
-  mermaid?: RendererPaths;
+  mermaid?: MermaidOptions;
+}
+
+/** Where `merman-cli` may be found, and how much layout work it may do. */
+export interface MermaidOptions extends RendererPaths {
+  /**
+   * The setting `hyperMarkdown.diagram.mermaidLayoutLimit`. Anything that is
+   * not a whole number of at least 1 means the default.
+   */
+  layoutLimit?: number | null;
+}
+
+/** The setting that holds the layout limit of a Mermaid diagram. */
+export const MERMAID_LAYOUT_LIMIT_SETTING = "hyperMarkdown.diagram.mermaidLayoutLimit";
+
+/**
+ * How many units of layout work `merman-cli` may spend on one diagram, when
+ * the setting does not say.
+ *
+ * The `constrained` profile stops at 125,000 units, and a flowchart of 14
+ * nodes and 21 edges needs 127,582 (issue 0120). The diagram draws in under
+ * half a second, so the profile's number is too low for diagrams an author
+ * writes by hand. The render timeout still bounds the time a diagram takes.
+ * `diagram.py` carries the same number.
+ */
+export const MERMAID_LAYOUT_LIMIT = 250_000;
+
+/** The budget of `merman-cli` that the layout limit raises. */
+const LAYOUT_BUDGET = "max_layout_work_units";
+
+/** The layout limit to run with: the setting when it is usable, else the default. */
+export function mermaidLayoutLimit(configured: number | null | undefined): number {
+  return typeof configured === "number" && Number.isInteger(configured) && configured >= 1
+    ? configured
+    : MERMAID_LAYOUT_LIMIT;
+}
+
+/**
+ * Say which setting to raise when `merman-cli` stops at the layout limit.
+ *
+ * The renderer names its own budget, which no author has heard of. Every other
+ * failure is passed on as the renderer wrote it.
+ */
+export function explainFailure(message: string): string {
+  const hit = new RegExp(
+    `resource limit \`${LAYOUT_BUDGET}\` exceeded.*?actual=(\\d+) maximum=(\\d+)`,
+    "s",
+  ).exec(message);
+  if (hit === null) return message;
+  return (
+    `this diagram needs ${hit[1]} units of layout work, and the limit is ${hit[2]}. ` +
+    `Raise the setting \`${MERMAID_LAYOUT_LIMIT_SETTING}\` to draw it`
+  );
 }
 
 interface Renderer {
@@ -82,7 +134,8 @@ interface Renderer {
  * font nobody has installed, the label's box comes out too narrow for the
  * font that is drawn, and the box clips the label at both ends. `constrained`
  * is its resource policy for input nobody vetted. The operation timeout is its own deadline, set to the bound
- * the process is killed at anyway.
+ * the process is killed at anyway. The engine adds one more flag for each
+ * render, the layout limit, because that one comes from a setting.
  */
 export const RENDERERS: Readonly<Record<DiagramEngineName, Renderer>> = {
   d2: {
@@ -214,6 +267,14 @@ export class DiagramEngine {
     return engine === "d2" ? this.options : (this.options.mermaid ?? {});
   }
 
+  /** The renderer's arguments, with the layout limit for Mermaid. */
+  private args(engine: DiagramEngineName): readonly string[] {
+    const args = RENDERERS[engine].args;
+    if (engine !== "mermaid") return args;
+    const limit = mermaidLayoutLimit(this.options.mermaid?.layoutLimit);
+    return [...args, "--resource-limit", `${LAYOUT_BUDGET}=${limit}`];
+  }
+
   /** The order described in the file header, minus the steps that do not apply. */
   private candidates(engine: DiagramEngineName): Candidate[] {
     const paths = this.paths(engine);
@@ -244,13 +305,16 @@ export class DiagramEngine {
     }
 
     try {
-      const svg = await run(candidate.command, renderer.args, source);
+      const svg = await run(candidate.command, this.args(engine), source);
       // An <img> with a data URI executes no script, which turns SVG injection
       // from a vulnerability into a rendering limitation (HMD-0022 §6).
       const base64 = Buffer.from(svg, "utf8").toString("base64");
       return { dataUri: `data:image/svg+xml;base64,${base64}`, failure: null };
     } catch (exc) {
-      return { dataUri: null, failure: exc instanceof Error ? exc.message : String(exc) };
+      return {
+        dataUri: null,
+        failure: explainFailure(exc instanceof Error ? exc.message : String(exc)),
+      };
     }
   }
 
@@ -263,7 +327,7 @@ export class DiagramEngine {
     if (known !== undefined) return known;
     for (const candidate of this.candidates(engine)) {
       try {
-        await run(candidate.command, RENDERERS[engine].args, source);
+        await run(candidate.command, this.args(engine), source);
         this.resolved.set(engine, candidate);
         return candidate;
       } catch (exc) {

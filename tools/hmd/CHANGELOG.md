@@ -13,6 +13,17 @@ only for the Python API.
 
 ## [Unreleased]
 
+## [0.6.1] — 2026-11-30
+
+### Fixed
+- **An ordinary Mermaid flowchart was refused.** A flowchart of 14 nodes and
+  21 edges was not drawn in a site build, with the reason
+  ``resource limit `max_layout_work_units` exceeded``. The renderer's own
+  limit on layout work, 125,000 units, is too low for a diagram an author
+  writes by hand. `merman-cli` is now run with
+  `--resource-limit max_layout_work_units=250000`, and the number is
+  `diagram.MAX_LAYOUT_WORK_UNITS`. A render still stops after 2 seconds.
+
 ## [0.6.0] — 2026-11-30
 
 ### Added

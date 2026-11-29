@@ -107,7 +107,8 @@ body on standard input:
 ```text
 merman-cli render - --format svg --svg-pipeline resvg-safe \
     --font-measurement native --resource-profile constrained \
-    --operation-timeout-ms 2000 --quiet
+    --operation-timeout-ms 2000 --quiet \
+    --resource-limit max_layout_work_units=250000
 ```
 
 - `render -` reads the source from standard input and writes the drawing to
@@ -128,6 +129,16 @@ merman-cli render - --format svg --svg-pipeline resvg-safe \
   model, the layout work, and the size of the SVG.
 - `--operation-timeout-ms 2000` is the renderer's own deadline. The
   implementation still kills the process at the shared bound.
+- `--resource-limit max_layout_work_units=250000` raises one budget of the
+  profile, the layout work. The profile allows 125,000 units, and a flowchart
+  of 14 nodes and 21 edges needs 127,582
+  ([the layout limit card](../../issues/archive/0120-mermaid-layout-limit-refuses-an-ordinary-flowchart.hmd)).
+  250,000 is the default. An implementation MAY let its user set another
+  number, and the number is the only part of these arguments that a user may
+  change. The extension does so with the setting
+  `hyperMarkdown.diagram.mermaidLayoutLimit`. When the renderer stops at this
+  limit, an implementation that has such a setting MUST name it in the reason
+  it shows.
 
 The renderer MUST NOT be given `--allow-network`. Without it the renderer
 opens no connection, so an icon pack named in a diagram is not fetched.
@@ -300,6 +311,9 @@ Integration tests MUST include:
 
 - 2026-11-25: drafted, with the renderer chosen and measured.
 - 2026-11-25: accepted.
+- 2026-11-30: the arguments gain `--resource-limit max_layout_work_units=250000`,
+  because the profile's limit refused an ordinary flowchart. An implementation
+  may let its user set the number.
 
 ## See also
 
