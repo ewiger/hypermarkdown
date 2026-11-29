@@ -2,7 +2,7 @@
   "name": "hmd",
   "displayName": "HyperMarkDown",
   "description": "An editor for HyperMarkDown (.hmd) knowledge bases: real-time preview, embeds, a graph of the vault, HQL cells, and diagnostics.",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "license": "MIT",
   "icon": "media/logo.png",
   "publisher": "hypermarkdown",
@@ -436,7 +436,7 @@
     "grammar": "node syntaxes/fences.mjs"
   },
   "dependencies": {
-    "@hypermarkdown/core": "^0.4.0",
+    "@hypermarkdown/core": "^0.5.0",
     "cytoscape": "^3.34.3",
     "vscode-languageclient": "^9.0.1"
   },

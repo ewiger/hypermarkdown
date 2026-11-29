@@ -34,7 +34,8 @@ implementation byte for byte on three real trees — the wiki and two example
 vaults. The missing publication rule is a listed limitation of this tool's
 conformance, ledgered, and not a blocker for the specification's release. The
 package's own version is separate: `0.4.0`, on npm since 2026-11-25, carries
-the 0.1 rules, HMD019, and the corrected resolution.
+the 0.1 rules, HMD019, and the corrected resolution, and `0.5.0`, on npm since
+2026-11-30, adds diagram cells in D2 and Mermaid.
 
 **The one real gap is the card publication model** — the registry sense of the
 word is settled, and this is the other one: the frontmatter key that says
@@ -90,7 +91,7 @@ canonical side warns and this one stays silent.
   position among the card's diagram cells, so an edit keeps the reader's Code
   toggle and the last drawing. `diagramEngine` names the renderer of a
   language, `scanDiagramCells` finds the cells of a card's text, and
-  `IR_VERSION` is 5; unreleased.
+  `IR_VERSION` is 5; released in 0.5.0.
 - **`location_path` names the namespace root** — the setting formerly called
   `wiki`, read relative to the vault with the default `.`, the vault itself,
   instead of `doc/wiki`; no alias; released in 0.4.0.
@@ -175,6 +176,7 @@ environment variable is set, which CI does.
 
 ## Changelog
 
+- 2026-11-30: 0.5.0. Status names it, and the Done row for diagram cells says released.
 - 2026-11-25: a Done row for diagram cells in D2 and Mermaid, HMD-0030 and HMD-0034. The two Open rows it closes become one: a plain `d2` fence still draws, and turning it into a listing is the remaining work.
 - 2026-11-25: the HQL path row is withdrawn. HMD-0032 is a design draft and is not ready to implement; the row returns when the record is accepted.
 - 2026-11-25: a backlog row for HQL path, HMD-0032, the construct `@[[…]]` that HyperMarkDown 0.2.0 would add; it replaces the in-card address of HMD-0006, which is archived as deferred.
