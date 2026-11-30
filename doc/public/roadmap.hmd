@@ -108,7 +108,7 @@ release there never implies one here.
 Released and out of preview. Installing is the [Quick start](../tools/index.md).
 
 - **Write** `.hmd` cards — CommonMark, plus wikilinks, transclusion, tables,
-  callouts, footnotes, TeX, and D2 diagrams.
+  callouts, footnotes, TeX, and D2 and Mermaid diagrams.
 - **Link by name.** `[[card]]`, `[[card#Section]]`, `[[card#^block]]`. No paths.
 - **Embed** any of those with `![[...]]` and compose documents out of documents.
 - **Lint a tree** with `hmd lint` — broken links, ambiguous names, malformed

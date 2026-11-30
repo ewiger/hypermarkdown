@@ -189,7 +189,7 @@ notes.hmd:1:5: error[HMD002] [[tokens]] matches 2 pages; qualify it (candidates:
 <li>callouts</li>
 <li>collapsible sections</li>
 <li>TeX</li>
-<li>D2 diagrams</li>
+<li>D2 and Mermaid diagrams</li>
 </ul>
 </div>
 <div class="hmd-layer hmd-layer--base">
@@ -531,7 +531,7 @@ $$
 </div>
 </div>
 
-<p class="hmd-fineprint" markdown>Diagrams are [D2](https://d2lang.com/) and mathematics is TeX. Tables, footnotes, collapsible sections and strikethrough render in the editor preview and on a site too. Where the `d2` program is not installed, a diagram is shown as its own source with a label. Every construct is shown working in [Features](public/features.hmd).</p>
+<p class="hmd-fineprint" markdown>Diagrams are [D2](https://d2lang.com/) or [Mermaid](https://mermaid.js.org/), and mathematics is TeX. A Mermaid diagram is a `mermaid#show` fence. Tables, footnotes, collapsible sections and strikethrough render in the editor preview and on a site too. Where the program that draws a diagram is not installed, the diagram is shown as its own source with a label. Every construct is shown working in [Features](public/features.hmd).</p>
 
 </section>
 

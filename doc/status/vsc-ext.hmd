@@ -109,6 +109,7 @@ preview, and the placeholders in a theme.
 | doing | **The integration suite** under `@vscode/test-electron` 3.1.0, which finds the macOS `Code` executable that parked the old attempt. Six suites (a vault, an association, no vault, an untrusted workspace, and remote images on in a trusted and in an untrusted one) each run in a fresh VS Code window, with `npm run -w tools/hmd-vsc-ext test:integration`. They watch the processes the extension starts, so they show that an untrusted workspace starts none | 42 tests pass against VS Code 1.148, and in CI on Linux under a virtual display, on macOS, and on Windows. The macOS and Windows jobs are still allowed to fail. It downloads about 370 MB on first run, so it is not in `npm test` | [[hmd-0021#12-packaging-and-ci]] |
 | todo | **Turn a plain `d2` fence into code in the preview.** It still draws, without the cell layout, beside the `d2#show` cell | Lands together with the core's change and the rewrite of this repository's `d2` fences, or the book loses its diagrams | [[hmd-0030#deployment-activation]] |
 | todo | **The Doctor checks `merman-cli`.** It checks `hql` and `d2`, and a Mermaid cell that is not drawn for want of its renderer gets no line in the report | The two landed on separate branches. The probe that finds `d2` finds `merman-cli` in the same order | [[hmd-0034]] |
+| todo | **Draw Mermaid with `mermaid.js` in the preview, as an option.** A setting picks the renderer of a `mermaid#show` cell: `merman-cli`, which stays the default, or Mermaid's own library in the webview. If the library draws every diagram of the gallery and redraws as fast, it becomes the default and `merman-cli` becomes the fallback | `merman-cli` stays in the toolchain and in the build either way, and the site build keeps it. The delivery, the content policy, and the 2-second bound each need an answer first [issue 0121] | [[hmd-0034#open-questions]] |
 | backlog | **Show All Diagrams**, for a card, the way Run has Run All | An open question of the record, not yet asked for | [[hmd-0030#open-questions]] |
 
 ## Broken
@@ -315,6 +316,8 @@ npm run -w tools/hmd-vsc-ext package
 
 ## Changelog
 
+- 2026-11-30: an Open row for drawing Mermaid with `mermaid.js` in the
+  preview, as an option.
 - 2026-11-30: 0.8.1. Status names it, and a Done row for the Mermaid layout
   limit as a setting.
 - 2026-11-30: 0.8.0. Status names it. The Done rows for diagram cells, Mermaid
