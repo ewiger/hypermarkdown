@@ -41,7 +41,7 @@ diagram.](../assets/hmd-vsc-ext-screenshot-1.png)
   editor back.
 - **The same diagnostics as `hmd lint`** in the Problems panel, under the same
   `HMD001`–`HMD016` rule IDs.
-- **Math, callouts, and D2 diagrams**, and `.hmd` as its own language with its
+- **Math, callouts, and D2 and Mermaid diagrams**, and `.hmd` as its own language with its
   own highlighting.
 
 ## No Python required
@@ -59,8 +59,10 @@ language server, a native program the extension will carry, and the preview
 will keep rendering without it.
 
 Diagrams are no exception. The build for your platform carries a pinned
-[`d2`](https://d2lang.com) inside it, so a `d2` fence draws on a fresh install
-with nothing on your `PATH` and nothing downloaded at run time.
+[`d2`](https://d2lang.com) and a pinned
+[`merman-cli`](https://github.com/latias94/merman) inside it, so a `d2` fence
+and a `mermaid#show` fence draw on a fresh install with nothing on your `PATH`
+and nothing downloaded at run time.
 
 ## What it does not do
 

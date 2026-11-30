@@ -58,8 +58,11 @@ drawn. D2 keeps everything it has.
 - **Pixel parity with mermaid.js.** The renderer follows Mermaid's syntax and
   layout closely. It is a second implementation, and a drawing can differ in
   detail from what a browser draws.
-- **A second renderer as a fallback.** A diagram drawn by one renderer in the
-  editor and another on the site would differ from itself.
+- **A second renderer.** This record specifies one renderer for every tool.
+  A diagram drawn by one renderer in the editor and another on the site can
+  differ in detail. That is a preference for one look, and no tool requires
+  it. Whether the preview should draw with `mermaid.js` and keep `merman-cli`
+  as the fallback is an open question below.
 
 ## Specification
 
@@ -240,10 +243,20 @@ the same treatment.
   is faithful, because it is Mermaid. It needs Node and a pinned Chromium,
   which is hundreds of megabytes in each platform package, and a cold start
   that does not fit in 2 seconds.
-- **A native renderer, not mermaid.js inside the preview.** Running the
-  library in the webview puts diagram source into a script context in the
-  preview, which the image delivery exists to prevent. It also does nothing
-  for the site build, which has no browser.
+- **A native renderer, not mermaid.js inside the preview.** The preview is a
+  webview, and a webview is a browser, so `mermaid.js` can draw there with no
+  other program. Other Mermaid extensions for VS Code draw this way. This
+  record chose the native renderer for three reasons that hold: one renderer
+  gives the same drawing in the editor and on the site, a built page holds
+  the drawing and needs no JavaScript to show it, and the site build has no
+  browser while it runs.
+- **Two arguments in the accepted text were overstated.** The text said that
+  the library in the webview puts diagram source into a script context. The
+  preview already runs its own script under a nonce, `mermaid.js` has a
+  strict mode, and its output can still reach the page as an image, so the
+  added risk is small. The text also said that the library does nothing for
+  the site build. That is a reason to keep a native renderer for the site,
+  and it is not a reason to keep the library out of the preview.
 - **`merman-cli`, not `mmdr`.** `mmdr` is the other native renderer with
   binaries for all five platforms, and its binary is a tenth of the size. Its
   own documentation says its output may not match Mermaid's, it draws fewer
@@ -253,6 +266,10 @@ the same treatment.
 - **The cost is size.** The `merman-cli` binary is about 66 MB unpacked and
   16 MB to 26 MB compressed, per platform. Each platform package of the
   extension grows by that much.
+- **The cost is also fidelity.** `merman-cli` is a second implementation of
+  Mermaid, and its limits are its own. Its default layout limit refused a
+  flowchart of 14 nodes and 21 edges, which `mermaid.js` draws, and the limit
+  had to be raised.
 
 ## Backwards Compatibility
 
@@ -306,6 +323,13 @@ Integration tests MUST include:
 - Should a smaller build of the renderer be produced, with only the diagram
   types a documentation site needs? It would cut the package size, and the
   toolchain would then build a binary instead of repackaging a released one.
+- Should the preview draw Mermaid with `mermaid.js` in its webview? The plan
+  is to ship it as an option, with `merman-cli` still the default, and to
+  measure it. If it draws every diagram of the gallery and redraws as fast
+  as the native renderer, it becomes the default in the preview, and
+  `merman-cli` becomes the fallback. `merman-cli` stays in the toolchain, in
+  the extension's build, and in the site build either way. The work is on
+  [the board card for mermaid.js in the preview](../../issues/0121-mermaid-js-in-the-preview-as-an-option.hmd).
 
 ## Changelog
 
@@ -314,8 +338,16 @@ Integration tests MUST include:
 - 2026-11-30: the arguments gain `--resource-limit max_layout_work_units=250000`,
   because the profile's limit refused an ordinary flowchart. An implementation
   may let its user set the number.
+- 2026-11-30: the rationale is corrected. A webview is a browser, so
+  `mermaid.js` can draw in the preview, and two arguments against it were
+  overstated. The rule of one renderer is now stated as a preference, the
+  cost in fidelity is recorded, and drawing with `mermaid.js` in the preview
+  is an open question. The specification is unchanged.
 
 ## See also
+
+- [The board card for mermaid.js in the preview](../../issues/0121-mermaid-js-in-the-preview-as-an-option.hmd)
+  — the option, the measurements, and the questions it has to answer.
 
 - [HMD-0030](../HMD-0030/index.hmd) — diagram cells: the `#show` kinds, the
   preview's layout, and when a cell is drawn.

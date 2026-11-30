@@ -76,7 +76,7 @@ the board, in the order this view lists them.
 | state   | rows |
 | ------- | ---- |
 | doing   | 9    |
-| todo    | 26   |
+| todo    | 27   |
 | blocked | 3    |
 | backlog | 16   |
 | parked  | 2    |
@@ -132,6 +132,7 @@ Every open row, `doing` first, then `todo`, `blocked`, `backlog` and
 | todo    | Colour the listings in the preview.                                                                | [vsc-ext](vsc-ext.hmd)     |
 | todo    | Turn a plain `d2` fence into code in the preview.                                                  | [vsc-ext](vsc-ext.hmd)     |
 | todo    | The Doctor checks `merman-cli`.                                                                    | [vsc-ext](vsc-ext.hmd)     |
+| todo    | Draw Mermaid with `mermaid.js` in the preview, as an option.                                       | [vsc-ext](vsc-ext.hmd)     |
 | blocked | Redirect the retired domain                                                                        | [hmd](hmd.hmd)             |
 | blocked | Drop the mask.                                                                                     | [vsc-ext](vsc-ext.hmd)     |
 | blocked | Name the HQL project and import `hmd` on the command line.                                         | [vsc-ext](vsc-ext.hmd)     |

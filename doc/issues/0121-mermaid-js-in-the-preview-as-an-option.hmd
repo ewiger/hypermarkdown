@@ -1,0 +1,98 @@
+# 0121 — Mermaid drawn by mermaid.js in the preview, as an option
+
+**Column**: todo
+**Opened**: 2026-11-30
+**Related**: [HMD-0034](../proposals/HMD-0034/index.hmd), [HMD-0030](../proposals/HMD-0030/index.hmd), [HMD-0022](../proposals/HMD-0022/index.hmd), [the Mermaid card](0115-mermaid-diagrams-on-par-with-d2.hmd), [the layout limit card](archive/0120-mermaid-layout-limit-refuses-an-ordinary-flowchart.hmd), [the diagram surface card](0102-diagram-theme-surface.hmd)
+
+## What
+
+The preview gets a second way to draw a `mermaid#show` cell: `mermaid.js`,
+Mermaid's own library, running inside the preview's webview. It ships as an
+option first. `merman-cli` stays the default until the measurements below are
+in.
+
+If `mermaid.js` draws correctly and fast enough, it becomes the default in the
+preview, and `merman-cli` becomes the fallback. `merman-cli` stays pinned in
+the toolchain and stays in the extension's build either way. The site build
+and the command line keep drawing with `merman-cli`, and nothing changes for
+D2.
+
+## Why
+
+The record that chose the renderer rejected this path on two arguments, and
+both were weaker than they read.
+
+- **"It puts diagram source into a script context."** The preview already
+  runs its own script under a nonce. `mermaid.js` in strict mode would run as
+  part of that script, and its output can still be handed to the page as a
+  `data:` image.
+- **"The site build has no browser."** That is true while the site builds, and
+  it is a reason to keep `merman-cli` for the site. It is not a reason to keep
+  `mermaid.js` out of the preview, because a webview is a browser.
+
+Other Mermaid extensions for VS Code draw this way, with no extra program.
+`merman-cli` has also shown its costs in use:
+
+- It adds 16 MB to 26 MB, compressed, to each platform package.
+- It is a second implementation, so a drawing can differ from Mermaid's own.
+- Its default layout limit refused a flowchart of 14 nodes and 21 edges, and
+  the limit had to be raised and made a setting.
+
+## What to build
+
+- A setting that names the Mermaid renderer of the preview, with two values:
+  the native program, which is the default, and the library in the webview.
+  A working name is `hyperMarkdown.diagram.mermaidRenderer`.
+- `mermaid.js` bundled into the extension, pinned to one version, and loaded
+  only when a card has a Mermaid cell. The extension downloads nothing.
+- The fallback: when the library fails to load or does not finish in time,
+  the cell is drawn by `merman-cli`, found in the order it is found today.
+- The degraded state reads the same in both modes: the source, labelled, with
+  the reason.
+
+## What to measure
+
+Use the Mermaid gallery of the diagrams example, and the flowchart from the
+layout limit card.
+
+| Measure | With `merman-cli` | With `mermaid.js` |
+| --- | --- | --- |
+| Time to the first drawing after the preview opens | | |
+| Time to redraw one cell while the author types | | |
+| Size added to the extension package | | |
+| Diagram types of the gallery that draw | | |
+| Drawings that differ visibly from Mermaid's own | | |
+
+"Nicely and fast" has to be a number before the default changes. A proposed
+bar: every gallery diagram draws, and a redraw of one cell takes no longer
+than it does with `merman-cli` today.
+
+## Questions to answer
+
+- **Delivery.** Does the SVG that `mermaid.js` returns go to the page as a
+  `data:` image, as every drawing does today, or as markup? An image keeps
+  the rule that nothing in diagram source reaches the page as code. It also
+  keeps diagrams non-interactive, and HTML labels may not show inside it.
+- **The content policy.** Which change to the preview's content policy, if
+  any, does `mermaid.js` need? A change for inline styles has to be stated
+  and argued, not added quietly.
+- **The bounds.** The 64 KiB limit carries over. The 2-second limit does not
+  carry over by itself: a layout that runs in the webview cannot be stopped
+  the way a process can. Does the library run in a worker, or behind its own
+  node and edge limits?
+- **Parity with the site.** The preview would draw with one implementation
+  and the site with another. Is a small visible difference acceptable, and
+  should the preview say which renderer drew a cell?
+- **Theme.** `mermaid.js` can follow the editor's theme. Does it, or does the
+  drawing stay on the white surface of the diagram surface card?
+- **The Doctor.** The report names which renderer the preview uses and
+  whether the fallback is available.
+
+## Done when
+
+- The option ships in a release, with `merman-cli` still the default.
+- The table above is filled in, and the questions have answers.
+- The decision on the default is written into HMD-0034 as an amendment, or
+  into a record that supersedes its rule of one renderer.
+- The extension's tracker has the Done row, and the tools page says what the
+  preview draws with.
