@@ -65,12 +65,12 @@ describe("untrusted: the vault in Restricted Mode", () => {
       const rows = await doctorReport();
       const trust = doctorRow(rows, "Workspace trust");
       assert.equal(trust.outcome, "INFORMATION", trust.line);
-      for (const check of ["Language server", "hql", "d2"]) {
+      for (const check of ["Language server", "hql", "d2", "merman-cli"]) {
         const row = doctorRow(rows, check);
         assert.equal(row.outcome, "SKIPPED", row.line);
       }
       assert.deepEqual(
-        processes.named("hql", "d2", "hmd-lsp"),
+        processes.named("hql", "d2", "merman-cli", "hmd-lsp"),
         [],
         "the Doctor started a program in an untrusted workspace",
       );

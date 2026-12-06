@@ -108,7 +108,6 @@ preview, and the placeholders in a theme.
 | blocked | **Name the HQL project and import `hmd` on the command line.** HQL's record of projects and vaults has a host pass the project it resolved, `--project <dir>`, and inject `--import hmd`. The extension passes neither: `hql render` imports `hmd` and selects the project itself, and the HQL the toolchain pins predates both flags and refuses an option it does not know. Unblocks when the toolchain pins an HQL release that has them | One argument list [`src/hql/engine.ts`, `run`] | [[hmd-0026#running-a-cell]] |
 | doing | **The integration suite** under `@vscode/test-electron` 3.1.0, which finds the macOS `Code` executable that parked the old attempt. Six suites (a vault, an association, no vault, an untrusted workspace, and remote images on in a trusted and in an untrusted one) each run in a fresh VS Code window, with `npm run -w tools/hmd-vsc-ext test:integration`. They watch the processes the extension starts, so they show that an untrusted workspace starts none | 42 tests pass against VS Code 1.148, and in CI on Linux under a virtual display, on macOS, and on Windows. The macOS and Windows jobs are still allowed to fail. It downloads about 370 MB on first run, so it is not in `npm test` | [[hmd-0021#12-packaging-and-ci]] |
 | todo | **Turn a plain `d2` fence into code in the preview.** It still draws, without the cell layout, beside the `d2#show` cell | Lands together with the core's change and the rewrite of this repository's `d2` fences, or the book loses its diagrams | [[hmd-0030#deployment-activation]] |
-| todo | **The Doctor checks `merman-cli`.** It checks `hql` and `d2`, and a Mermaid cell that is not drawn for want of its renderer gets no line in the report | The two landed on separate branches. The probe that finds `d2` finds `merman-cli` in the same order | [[hmd-0034]] |
 | todo | **Draw Mermaid with `mermaid.js` in the preview, as an option.** A setting picks the renderer of a `mermaid#show` cell: `merman-cli`, which stays the default, or Mermaid's own library in the webview. If the library draws every diagram of the gallery and redraws as fast, it becomes the default and `merman-cli` becomes the fallback | `merman-cli` stays in the toolchain and in the build either way, and the site build keeps it. The delivery, the content policy, and the 2-second bound each need an answer first [issue 0121] | [[hmd-0034#open-questions]] |
 | backlog | **Show All Diagrams**, for a card, the way Run has Run All | An open question of the record, not yet asked for | [[hmd-0030#open-questions]] |
 
@@ -135,6 +134,11 @@ preview, and the placeholders in a theme.
 
 ## Done
 
+- **The Doctor checks `merman-cli`** — the report has a `merman-cli` line
+  beside the `d2` line. The probe looks in the same order as the engine: the
+  setting `hyperMarkdown.diagram.mermaidPath`, the bundled toolchain, then
+  `PATH`. The line is SKIPPED in an untrusted workspace. Not released yet
+  [`src/doctor/command.ts`, [[hmd-0034]]].
 - **The Mermaid layout limit is a setting** — `merman-cli` is run with
   `--resource-limit max_layout_work_units`, from
   `hyperMarkdown.diagram.mermaidLayoutLimit`, 250,000 by default. The
@@ -316,6 +320,8 @@ npm run -w tools/hmd-vsc-ext package
 
 ## Changelog
 
+- 2026-12-06: the Doctor checks `merman-cli`, so its todo row is a Done row.
+  The virtual-workspace note in the manifest names Mermaid beside D2.
 - 2026-11-30: an Open row for drawing Mermaid with `mermaid.js` in the
   preview, as an option.
 - 2026-11-30: 0.8.1. Status names it, and a Done row for the Mermaid layout

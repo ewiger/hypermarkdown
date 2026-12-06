@@ -2,7 +2,7 @@
  * Finding a program the way the extension would, and asking its version
  * (issue 0119).
  *
- * `d2` and `hql` are looked for in one order: the setting, which never falls
+ * `d2`, `merman-cli` and `hql` are looked for in one order: the setting, which never falls
  * through; the build's own toolchain; `PATH`. The engines find a program by
  * running it on real input. The Doctor runs `--version` instead, in the same
  * order, and stops where the engine would have stopped.

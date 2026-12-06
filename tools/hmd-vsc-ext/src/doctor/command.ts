@@ -150,6 +150,7 @@ async function gather(
   const status = await server.status();
   const hql = hqlOptions(extensionUri);
   const d2 = diagramOptions(extensionUri);
+  const mermaid = d2.mermaid ?? {};
 
   return Promise.all([
     safely("Language id", async () =>
@@ -214,7 +215,7 @@ async function gather(
     safely("d2", async () =>
       checkProgram({
         name: "d2",
-        purpose: "The program that draws diagrams",
+        purpose: "The program that draws D2 diagrams",
         without: "D2 diagrams show their source, not a drawing.",
         setting: "hyperMarkdown.diagram.d2Path",
         probe: await probeProgram(
@@ -224,6 +225,24 @@ async function gather(
             setting: "hyperMarkdown.diagram.d2Path",
             configuredPath: trustedPath("hyperMarkdown", "diagram.d2Path"),
             bundledPath: d2.bundledPath ?? null,
+          },
+          run,
+        ),
+      }),
+    ),
+    safely("merman-cli", async () =>
+      checkProgram({
+        name: "merman-cli",
+        purpose: "The program that draws Mermaid diagrams",
+        without: "Mermaid diagrams show their source, not a drawing.",
+        setting: "hyperMarkdown.diagram.mermaidPath",
+        probe: await probeProgram(
+          {
+            trusted,
+            name: "merman-cli",
+            setting: "hyperMarkdown.diagram.mermaidPath",
+            configuredPath: trustedPath("hyperMarkdown", "diagram.mermaidPath"),
+            bundledPath: mermaid.bundledPath ?? null,
           },
           run,
         ),

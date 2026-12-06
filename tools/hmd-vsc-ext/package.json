@@ -60,7 +60,7 @@
     },
     "virtualWorkspaces": {
       "supported": "limited",
-      "description": "Cards render from the workspace file system. D2 diagrams need a local `d2` binary, so they show their source instead, and HQL cells show their saved output and do not run. The language server does not start, so links are coloured by the grammar alone."
+      "description": "Cards render from the workspace file system. D2 and Mermaid diagrams need a local `d2` and `merman-cli` binary, so they show their source instead, and HQL cells show their saved output and do not run. The language server does not start, so links are coloured by the grammar alone."
     }
   },
   "activationEvents": [
