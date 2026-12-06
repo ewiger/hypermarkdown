@@ -21,6 +21,18 @@ against
 
 ## [Unreleased]
 
+### Added
+
+- **The Doctor checks `merman-cli`.** The report has a `merman-cli` line beside
+  the `d2` line. It says where the program that draws Mermaid diagrams was
+  found and which version it is, or that it was not found. In an untrusted
+  workspace the line is SKIPPED, like the other programs.
+
+### Changed
+
+- **The virtual-workspace note names Mermaid.** D2 and Mermaid diagrams both
+  show their source in a virtual workspace, and the note now says so.
+
 ## [0.8.1] — 2026-11-30
 
 ### Fixed

@@ -219,15 +219,16 @@ reload.
 If a `.hmd` file shows no link colours, no hover and no **Run HQL Cell** lens,
 run **HyperMarkDown: Doctor** from the Command Palette. It checks the language
 id of the file, the vault, the vault's configuration, workspace trust, the
-language server, semantic highlighting, `hql` and `d2`, and it writes one line
-for each check. A fix that the extension can apply is a button above its line.
+language server, semantic highlighting, `hql`, `d2` and `merman-cli`, and it
+writes one line for each check. A fix that the extension can apply is a button
+above its line.
 The report is read-only, so you can copy all of it into a bug report.
 
 Each line has one of five outcomes:
 
 - **PASSED**: the component works correctly.
 - **WARNING**: optional functionality is unavailable or degraded, such as
-  `d2` not found, or the language server not found.
+  `d2` or `merman-cli` not found, or the language server not found.
 - **FAILED**: expected functionality is broken, such as an open card with the
   wrong language id, an open card that no vault reads, or a `config.toml` that
   was refused.
@@ -238,8 +239,8 @@ Each line has one of five outcomes:
 A FAILED or a WARNING line says what failed, why it matters, and how to
 resolve it.
 
-In an untrusted workspace, the Doctor runs no program. The `hql`, `d2` and
-language server lines are SKIPPED, with the reason "The workspace is not
+In an untrusted workspace, the Doctor runs no program. The `hql`, `d2`,
+`merman-cli` and language server lines are SKIPPED, with the reason "The workspace is not
 trusted; programs are not run." and the button **Manage Workspace Trust**.
 
 The most common cause is a `files.associations` entry in your settings that

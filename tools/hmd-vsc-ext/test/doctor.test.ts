@@ -374,7 +374,7 @@ describe("Semantic highlighting", () => {
   });
 });
 
-describe("hql and d2", () => {
+describe("hql, d2 and merman-cli", () => {
   const hql: Omit<ProgramFacts, "probe"> = {
     name: "hql",
     purpose: "The program that runs HQL cells",
@@ -513,6 +513,30 @@ describe("finding a program", () => {
     expect(versionLine(answer("hmd-lsp 0.1.0"), "hmd-lsp")).toBe("0.1.0");
     expect(versionLine(answer(""), "d2")).toBeNull();
   });
+
+  it("finds merman-cli in the same order, and reads its version", async () => {
+    const tried: string[] = [];
+    const probe = await probeProgram(
+      {
+        trusted: true,
+        name: "merman-cli",
+        setting: "hyperMarkdown.diagram.mermaidPath",
+        configuredPath: null,
+        bundledPath: "/ext/toolchain/bin/merman-cli",
+      },
+      async (command) => {
+        tried.push(command);
+        return answer("merman-cli 0.11.0\n");
+      },
+    );
+    expect(tried).toEqual(["/ext/toolchain/bin/merman-cli"]);
+    expect(probe).toEqual({
+      found: true,
+      command: "/ext/toolchain/bin/merman-cli",
+      source: "bundled",
+      version: "0.11.0",
+    });
+  });
 });
 
 describe("no program in an untrusted workspace", () => {
@@ -586,6 +610,7 @@ describe("no program in an untrusted workspace", () => {
     );
     const rows = [
       checkProgram({ name: "d2", purpose: "p", without: "w", setting: "s", probe }),
+      checkProgram({ name: "merman-cli", purpose: "p", without: "w", setting: "s", probe }),
       checkProgram({ name: "hql", purpose: "p", without: "w", setting: "s", probe }),
       checkLanguageServer({
         enabled: true,
