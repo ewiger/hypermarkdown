@@ -21,6 +21,28 @@ against
 
 ## [Unreleased]
 
+## [0.9.1] — 2026-12-19
+
+### Fixed
+
+- **Every build carries `len`.** Toolchain 0.8.0 holds `len` 0.3.0, the
+  program of [LEN](https://github.com/ewiger/len), and 0.9.0 left it out of
+  the VSIX. It is now in `toolchain/bin/` of every build for one platform,
+  beside `d2`, `merman-cli`, `hmd-lsp` and `hql`. On Linux it needs glibc
+  2.39 or later, which Ubuntu 24.04 has.
+- **The Doctor says when a bundled program does not start.** A bundled
+  program that ended with an error was reported as found, with the error text
+  as its version. The Doctor now looks on `PATH` next, and if it finds
+  nothing there, the line is a WARNING that quotes what the program printed.
+
+### Added
+
+- **The Doctor has a `len` line.** It says where `len` was found and which
+  version it is. The order is the setting, then the bundled program, then
+  `PATH`. In an untrusted workspace the line is SKIPPED.
+- **`hyperMarkdown.len.path`** names a `len` to use instead of the bundled
+  one. The extension does not run `len` on a card yet.
+
 ## [0.9.0] — 2026-12-19
 
 ### Added
@@ -578,7 +600,8 @@ built yet, and the flag comes off when they are.
   card being published and never warns about a public card linking to a private
   one.
 
-[Unreleased]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.9.0...HEAD
+[Unreleased]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.9.1...HEAD
+[0.9.1]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.9.0...vsc-ext-v0.9.1
 [0.9.0]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.8.1...vsc-ext-v0.9.0
 [0.8.1]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.8.0...vsc-ext-v0.8.1
 [0.8.0]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.7.0...vsc-ext-v0.8.0

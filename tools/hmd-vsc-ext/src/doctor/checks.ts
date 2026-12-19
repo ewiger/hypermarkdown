@@ -469,7 +469,7 @@ export function checkSemanticHighlighting(facts: { value: unknown }): CheckResul
   return passed(check, "editor.semanticHighlighting.enabled is on for hmd.");
 }
 
-// -- hql, d2 and merman-cli --------------------------------------------------
+// -- hql, d2, merman-cli and len ---------------------------------------------
 
 /** Where a program was found, and the version it printed. */
 export type Probe =
@@ -485,7 +485,7 @@ export type Probe =
 
 export interface ProgramFacts {
   /** The program's name, as the report heads its row. */
-  name: "hql" | "d2" | "merman-cli";
+  name: "hql" | "d2" | "merman-cli" | "len";
   /** What the program does, in a few words. */
   purpose: string;
   /** What the user loses without it. */
@@ -537,7 +537,7 @@ export interface VersionFacts {
   platform: string;
   /** The platform this build of the extension was packaged for, when it says. */
   target: string | null;
-  /** Whether this build carries the toolchain: `d2`, `merman-cli`, `hql` and `hmd-lsp`. */
+  /** Whether this build carries the toolchain: `d2`, `merman-cli`, `hql`, `hmd-lsp` and `len`. */
   toolchain: boolean;
   /** The remote the extension host runs in, such as `ssh-remote`, or null. */
   remote: string | null;

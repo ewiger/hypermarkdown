@@ -17,6 +17,7 @@ import * as vscode from "vscode";
 import type { VaultCatalog } from "../catalog.js";
 import { diagramOptions } from "../diagram/options.js";
 import { hqlOptions } from "../hql/options.js";
+import { lenPaths } from "../len/options.js";
 import { startInput, type LanguageServer } from "../lsp/client.js";
 import { explainUnclaimed, inspectConfig, nearestMarker } from "../workspaceHost.js";
 import { DOCTOR_COMMAND, findHmdAssociations } from "./associations.js";
@@ -151,6 +152,7 @@ async function gather(
   const hql = hqlOptions(extensionUri);
   const d2 = diagramOptions(extensionUri);
   const mermaid = d2.mermaid ?? {};
+  const len = lenPaths(extensionUri);
 
   return Promise.all([
     safely("Language id", async () =>
@@ -243,6 +245,25 @@ async function gather(
             setting: "hyperMarkdown.diagram.mermaidPath",
             configuredPath: trustedPath("hyperMarkdown", "diagram.mermaidPath"),
             bundledPath: mermaid.bundledPath ?? null,
+          },
+          run,
+        ),
+      }),
+    ),
+    safely("len", async () =>
+      checkProgram({
+        name: "len",
+        purpose: "The program of the LEN language",
+        without:
+          "The extension does not run len on a card yet, so nothing in the editor changes. LEN files and fences are coloured without it.",
+        setting: "hyperMarkdown.len.path",
+        probe: await probeProgram(
+          {
+            trusted,
+            name: "len",
+            setting: "hyperMarkdown.len.path",
+            configuredPath: trustedPath("hyperMarkdown", "len.path"),
+            bundledPath: len.bundledPath,
           },
           run,
         ),
