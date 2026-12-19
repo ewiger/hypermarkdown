@@ -55,8 +55,8 @@ fails when it is out of date.
 Neither table nor the two scripts ship in the VSIX; the generated grammar
 does.
 
-The built-in table also holds `hql` and `d2`, because the extension carries
-their grammars. `syntaxes/d2.tmLanguage.json` and
+The built-in table also holds `hql`, `d2` and `len`, because the extension
+carries their grammars. `syntaxes/d2.tmLanguage.json` and
 `d2.language-configuration.json` are copies of the files in Terrastruct's
 [D2 extension](https://github.com/terrastruct/d2-vscode), unchanged, under the
 BSD 3-Clause License. `syntaxes/d2.LICENSE.txt` names the upstream commit and
@@ -80,6 +80,19 @@ plain block string.
 
 `test/d2.test.ts` tokenizes a `.d2` file and a card with `d2` fences through
 `vscode-textmate` and `vscode-oniguruma`, the tokenizer VS Code uses.
+
+`syntaxes/len.tmLanguage.json` is the grammar of
+[LEN](https://github.com/ewiger/len), for `.len` files and for the body of a
+`len` fence. It marks what the language fixes: the reserved words, comments,
+strings, numbers, and names by their shape. A name that starts with a capital
+is a type after a colon and a constant elsewhere. A LEN module declares its
+own syntax with `form`, and the words of a form are known only to LEN's
+checker, so the grammar leaves them in the plain colour. Colouring them needs
+semantic tokens from a language server for LEN, which does not exist yet.
+
+The reserved words are those of `is_reserved` in LEN's `src/syntax.rs`. When
+LEN reserves a new word, add it to the grammar and to the list in
+`test/len.test.ts`, which tokenizes a module and a card with `len` fences.
 
 The card grammar, `syntaxes/hmd.tmLanguage.json`, includes the Markdown
 grammar and injects its own rules ahead of it: the links, the embeds, the
@@ -659,7 +672,7 @@ calls, and it runs the one suite the launcher named.
 
 | Suite | Fixture | What it checks |
 | --- | --- | --- |
-| `vault` | `fixtures/vault/` | The extension activates on its own because the folder holds a `.hmd` file. Every contributed command is registered. The `hmd`, `hql` and `d2` languages and grammars are contributed, and a `.d2` file opens as `d2`. The preview command opens a webview tab and renders the card: `img.png` becomes a webview resource URI, and `gone.png` (missing), an `https:` image (remote images off) and an `http:` image (never loaded) each become a placeholder that keeps the reference and gives the reason. The page's `img-src` has no `https:`. **Create Missing Card** on `[[./new]]` writes `new.hmd` beside the card and the `HMD001` diagnostic clears; asked again, it opens `new.hmd` with no message and leaves its bytes alone; on `other`, which already resolves, it opens `other.hmd` and creates nothing. The Doctor writes one row per check into an `hmd-doctor:` document, every Failed or Warning row says what, why and how to resolve it, the vault, language id and trust rows are Passed, and it runs `hql` and `d2` for their versions |
+| `vault` | `fixtures/vault/` | The extension activates on its own because the folder holds a `.hmd` file. Every contributed command is registered. The `hmd`, `hql`, `d2` and `len` languages and grammars are contributed, a `.d2` file opens as `d2`, and a `.len` file opens as `len`. The preview command opens a webview tab and renders the card: `img.png` becomes a webview resource URI, and `gone.png` (missing), an `https:` image (remote images off) and an `http:` image (never loaded) each become a placeholder that keeps the reference and gives the reason. The page's `img-src` has no `https:`. **Create Missing Card** on `[[./new]]` writes `new.hmd` beside the card and the `HMD001` diagnostic clears; asked again, it opens `new.hmd` with no message and leaves its bytes alone; on `other`, which already resolves, it opens `other.hmd` and creates nothing. The Doctor writes one row per check into an `hmd-doctor:` document, every Failed or Warning row says what, why and how to resolve it, the vault, language id and trust rows are Passed, and it runs `hql` and `d2` for their versions |
 | `association` | `fixtures/association/`, whose `.vscode/settings.json` maps `*.hmd` to `markdown` and `*.foo` to `plaintext` | The card opens as `markdown`. The extension warns once, naming the setting. The preview still opens and renders. The Doctor's language-id row is Failed or Warning and names `*.hmd`. **Open .hmd Files as HyperMarkDown** asks in a modal that lists the `*.hmd` entry and not the other one; cancelled, it leaves `settings.json` byte for byte; confirmed, it removes `*.hmd`, keeps `*.foo`, and the open card becomes `hmd` |
 | `novault` | `fixtures/novault/`, a card with no `.hmd/` above it | The extension activates. With the card open the Doctor's Vault row is Failed; with no editor open it is Information |
 | `untrusted` | `fixtures/vault/`, in Restricted Mode | The workspace is untrusted and the extension activates. The preview renders with the same image placeholders. The Doctor's trust row is Information, its language server, `hql` and `d2` rows are Skipped, and no `hql`, `d2` or `hmd-lsp` process is started. Creating a card is refused with a warning |

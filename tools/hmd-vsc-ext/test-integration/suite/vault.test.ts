@@ -81,14 +81,14 @@ describe("vault: a trusted window on a vault", () => {
       assert.ok(!manifest.includes("_test."), "a test hook is contributed in package.json");
     });
 
-    it("contributes the hmd, hql and d2 languages", async () => {
+    it("contributes the hmd, hql, d2 and len languages", async () => {
       const languages = await vscode.languages.getLanguages();
-      for (const id of ["hmd", "hql", "d2"]) {
+      for (const id of ["hmd", "hql", "d2", "len"]) {
         assert.ok(languages.includes(id), `language ${id} is not known to the editor`);
       }
     });
 
-    it("contributes a grammar for hmd, hql and d2, and each grammar file exists", () => {
+    it("contributes a grammar for hmd, hql, d2 and len, and each grammar file exists", () => {
       const ext = extension();
       const grammars = (
         ext.packageJSON as {
@@ -100,6 +100,7 @@ describe("vault: a trusted window on a vault", () => {
         ["hmd", "source.hmd"],
         ["hql", "source.hql"],
         ["d2", "source.d2"],
+        ["len", "source.len"],
       ] as const) {
         const grammar = byLanguage.get(language);
         assert.ok(grammar, `no grammar for ${language}`);
@@ -118,6 +119,11 @@ describe("vault: a trusted window on a vault", () => {
     it("opens a .d2 file with the language id d2", async () => {
       const editor = await openFile("diagram.d2");
       assert.equal(editor.document.languageId, "d2");
+    });
+
+    it("opens a .len file with the language id len", async () => {
+      const editor = await openFile("family.len");
+      assert.equal(editor.document.languageId, "len");
     });
 
     it("shows no language-id warning for a card that opened as hmd", () => {

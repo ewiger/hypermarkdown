@@ -15,7 +15,7 @@
  * two tables:
  *
  *   - `BUILT_IN`, below: the language list of the Markdown grammar, with
- *     `hql` and `d2` added, whose grammars this extension carries. These are the scopes VS Code's own grammars declare, and
+ *     `hql`, `d2` and `len` added, whose grammars this extension carries. These are the scopes VS Code's own grammars declare, and
  *     each row names the editor's language id.
  *   - `languages.json`: every language of GitHub Linguist that has a TextMate
  *     scope, written by `linguist.py`. A language that matches a built-in row
@@ -51,6 +51,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const BUILT_IN = [
   ["hql", "hql", ["source.hql"], "hql"],
   ["d2", "d2", ["source.d2"], "d2"],
+  ["len", "len", ["source.len"], "len"],
   ["css", "css", ["source.css"], "css"],
   ["html", "html|htm|shtml|xhtml", ["text.html.basic"], "html"],
   ["ini", "ini|conf", ["source.ini"], "ini"],

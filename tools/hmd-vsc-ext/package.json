@@ -102,6 +102,17 @@
           ".d2"
         ],
         "configuration": "./d2.language-configuration.json"
+      },
+      {
+        "id": "len",
+        "aliases": [
+          "LEN",
+          "len"
+        ],
+        "extensions": [
+          ".len"
+        ],
+        "configuration": "./len.language-configuration.json"
       }
     ],
     "grammars": [
@@ -112,6 +123,7 @@
         "embeddedLanguages": {
           "meta.embedded.block.hql": "hql",
           "meta.embedded.block.d2": "d2",
+          "meta.embedded.block.len": "len",
           "meta.embedded.block.css": "css",
           "meta.embedded.block.html": "html",
           "meta.embedded.block.ini": "ini",
@@ -178,6 +190,11 @@
         "language": "d2",
         "scopeName": "source.d2",
         "path": "./syntaxes/d2.tmLanguage.json"
+      },
+      {
+        "language": "len",
+        "scopeName": "source.len",
+        "path": "./syntaxes/len.tmLanguage.json"
       }
     ],
     "commands": [

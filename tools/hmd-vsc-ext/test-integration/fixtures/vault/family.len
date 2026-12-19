@@ -1,0 +1,10 @@
+// A fixture: the integration suite opens it and reads its language id.
+module family
+
+type Person
+const Ada, Byron: Person
+
+rel parent(x: Person, y: Person) {
+    form of: x is a parent of y
+}
+fact Byron is a parent of Ada
