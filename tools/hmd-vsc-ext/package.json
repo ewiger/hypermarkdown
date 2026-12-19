@@ -2,7 +2,7 @@
   "name": "hmd",
   "displayName": "HyperMarkDown",
   "description": "An editor for HyperMarkDown (.hmd) knowledge bases: real-time preview, embeds, a graph of the vault, HQL cells, and diagnostics.",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "license": "MIT",
   "icon": "media/logo.png",
   "publisher": "hypermarkdown",
@@ -369,6 +369,12 @@
           "default": "",
           "scope": "machine",
           "markdownDescription": "Absolute path to an `hql` executable to run HQL cells with, overriding the default. Empty uses the `hql` bundled with this build — a pinned [hypermarkdown-toolchain](https://github.com/ewiger/hypermarkdown-toolchain) release, on Linux x64, macOS and Windows — falling back to `hql` on `PATH`. Set this only to run cells with a different build of HQL deliberately. A shell alias is not on `PATH`: point this at the binary itself. A path that is not an executable is reported rather than silently ignored. See [HQL](https://hql-lang.org/)."
+        },
+        "hyperMarkdown.len.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Absolute path to a `len` executable, overriding the default. Empty uses the `len` bundled with this build — a pinned [hypermarkdown-toolchain](https://github.com/ewiger/hypermarkdown-toolchain) release — falling back to `len` on `PATH`. The extension does not run `len` on a card yet: **HyperMarkDown: Doctor** reports where it is and which version it is. On Linux the bundled `len` needs glibc 2.39 or later. A path that is not an executable is reported rather than silently ignored. See [LEN](https://github.com/ewiger/len)."
         },
         "hyperMarkdown.diagnostics.scope": {
           "type": "string",

@@ -2,7 +2,7 @@
  * Finding a program the way the extension would, and asking its version
  * (issue 0119).
  *
- * `d2`, `merman-cli` and `hql` are looked for in one order: the setting, which never falls
+ * `d2`, `merman-cli`, `hql` and `len` are looked for in one order: the setting, which never falls
  * through; the build's own toolchain; `PATH`. The engines find a program by
  * running it on real input. The Doctor runs `--version` instead, in the same
  * order, and stops where the engine would have stopped.
@@ -29,6 +29,12 @@ const VERSION_TIMEOUT_MS = 5_000;
 export interface RunAnswer {
   /** True when there is no such program, or it may not be run. */
   missing: boolean;
+  /**
+   * True when the program was started and did not end with exit code 0. A
+   * program that needs a newer system library than the machine has ends
+   * this way, before it prints a version.
+   */
+  failed?: boolean;
   stdout: string;
   stderr: string;
 }
@@ -48,10 +54,16 @@ export interface ProbeInput {
   bundledPath: string | null;
 }
 
+/** The first line of what the program printed, or null when it printed nothing. */
+function firstLine(answer: RunAnswer): string | null {
+  const first = (answer.stdout.trim() || answer.stderr.trim()).split(/\r?\n/)[0]?.trim() ?? "";
+  return first === "" ? null : first;
+}
+
 /** The first line of what the program printed, without its own name in front. */
 export function versionLine(answer: RunAnswer, name: string): string | null {
-  const first = (answer.stdout.trim() || answer.stderr.trim()).split(/\r?\n/)[0]?.trim() ?? "";
-  if (first === "") return null;
+  const first = firstLine(answer);
+  if (first === null) return null;
   const prefix = new RegExp(`^${name.replace(/[^a-z0-9]/gi, "\\$&")}(?:\\s+version)?\\s+`, "i");
   return first.replace(prefix, "");
 }
@@ -74,9 +86,13 @@ export async function probeProgram(input: ProbeInput, run: Runner): Promise<Prob
           version: versionLine(answer, input.name),
         };
   }
+  // What the bundled program said when it was started and did not run.
+  let broken: string | null = null;
   if (input.bundledPath !== null) {
     const answer = await run(input.bundledPath, ["--version"]);
-    if (!answer.missing) {
+    if (answer.failed === true) {
+      broken = firstLine(answer) ?? "it ended with an error and printed nothing";
+    } else if (!answer.missing) {
       return {
         found: true,
         command: input.bundledPath,
@@ -86,12 +102,15 @@ export async function probeProgram(input: ProbeInput, run: Runner): Promise<Prob
     }
   }
   const answer = await run(input.name, ["--version"]);
-  if (!answer.missing) {
+  if (!answer.missing && answer.failed !== true) {
     return { found: true, command: input.name, source: "PATH", version: versionLine(answer, input.name) };
   }
   return {
     found: false,
-    reason: `this build carries no ${input.name} for this platform, and none is on PATH`,
+    reason:
+      broken === null
+        ? `this build carries no ${input.name} for this platform, and none is on PATH`
+        : `the ${input.name} in this build does not start on this system (${broken}), and none is on PATH`,
     configured: false,
   };
 }
@@ -154,7 +173,8 @@ export const runOnDisk: Runner = (command, args) =>
       { cwd: tmpdir(), timeout: VERSION_TIMEOUT_MS, encoding: "utf8" },
       (error, stdout, stderr) => {
         const code = error === null ? undefined : (error as NodeJS.ErrnoException).code;
-        resolve({ missing: code === "ENOENT" || code === "EACCES", stdout, stderr });
+        const missing = code === "ENOENT" || code === "EACCES";
+        resolve({ missing, failed: error !== null && !missing, stdout, stderr });
       },
     );
     child.stdin?.on("error", () => {});

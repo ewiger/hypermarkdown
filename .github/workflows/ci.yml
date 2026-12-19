@@ -87,6 +87,11 @@ jobs:
       - name: Check merman-cli
         run: merman-cli --version
 
+      # `len`, the program of the LEN language, is in the toolchain since
+      # 0.8.0. Its Linux build needs glibc 2.39, which this runner has.
+      - name: Check len
+        run: len --version
+
       # The second consumer of the resolver (HMD-0002). A build that goes red
       # here means the model works for lint but not for rendering.
       - name: Build the wiki

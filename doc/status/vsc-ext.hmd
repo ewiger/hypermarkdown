@@ -29,8 +29,9 @@ embeds in [`ts-core.hmd`](ts-core.hmd), the Rust resolver in
 
 ## Status
 
-**`0.9.0` is released, and cards are notebooks.** It colours LEN, in a `.len`
-file and in a `len` fence, and its Doctor checks `merman-cli`. 0.8.1 raises
+**`0.9.1` is released, and cards are notebooks.** Every build carries `len`
+0.3.0, and the Doctor reports it. 0.9.0 colours LEN, in a `.len` file and in a
+`len` fence, and its Doctor checks `merman-cli`. 0.8.1 raises
 the limit on the layout work of a Mermaid diagram, which refused an ordinary
 flowchart, and makes the limit a setting. 0.8.0, released to both galleries the same day,
 draws Mermaid and D2 diagram cells, and its build carries the Mermaid
@@ -99,7 +100,7 @@ preview, and the placeholders in a theme.
 | --- | --- | --- | --- |
 | todo | **Colour the listings in the preview.** A fenced block in Python, C, or any other language shows in one colour, because neither the extension nor the core has a highlighter. Colour it as the editor does [issue 0118] | Shiki reads the same TextMate grammars the editor uses, this extension's own among them, so a listing would look the same on both sides. It must run in the extension host and send coloured HTML, because the webview's content policy allows no script from outside | [[hmd-0021#11-webview-hardening]] |
 | doing | **Colour a `d2` listing in the editor.** The extension now carries Terrastruct's D2 grammar, unchanged, under its BSD 3-Clause licence, and registers the language `d2` for `.d2` files with the same id and scope as Terrastruct's extension. A `d2`, `d2#show`, or `d2lang` fence and a `.d2` file are coloured [issue 0118] | Tested with the editor's tokenizer, and a test fails if a copied file stops matching its checksum. Waits on a look in a running editor, with and without Terrastruct's extension installed. A Markdown block inside D2 is coloured as a plain string unless Terrastruct's extension supplies its Markdown grammar [`syntaxes/d2.tmLanguage.json`] | [[hmd-0026]] |
-| doing | **Colour LEN in the editor.** The extension carries a grammar for [LEN](https://github.com/ewiger/len) and registers the language `len` for `.len` files. A `.len` file and the body of a `len` fence are coloured: the reserved words, comments, strings, numbers, and names by their shape. Released in 0.9.0 | Tested with the editor's tokenizer, and the integration suite opens a `.len` file as `len`. Waits on a look in a running editor. The words of a module's own `form` syntax stay in the plain colour, because only LEN's checker knows them, and colouring them needs a language server for LEN. The build does not carry the `len` program, which toolchain 0.8.0 holds, because the extension does not run it [`syntaxes/len.tmLanguage.json`, `test/len.test.ts`] | — |
+| doing | **Colour LEN in the editor.** The extension carries a grammar for [LEN](https://github.com/ewiger/len) and registers the language `len` for `.len` files. A `.len` file and the body of a `len` fence are coloured: the reserved words, comments, strings, numbers, and names by their shape. Released in 0.9.0 | Tested with the editor's tokenizer, and the integration suite opens a `.len` file as `len`. Waits on a look in a running editor. The words of a module's own `form` syntax stay in the plain colour, because only LEN's checker knows them, and colouring them needs a language server for LEN. Since 0.9.1 the build carries the `len` program, from toolchain 0.8.0, and the Doctor reports it; the extension does not run it on a card yet [`syntaxes/len.tmLanguage.json`, `test/len.test.ts`] | — |
 | doing | **Colour a fence nested in a list or a quote.** The fence rules now apply through an injection into the card grammar, so a cell or a listing inside a list item or a block quote is coloured as it is at the top level [issue 0118] | Tested with the editor's tokenizer and VS Code's Markdown grammar from `tm-grammars`, not yet in a running editor. **Developer: Inspect Editor Tokens and Scopes** on a cell inside a list is the check [`syntaxes/hmd.tmLanguage.json`, `test/tokens.test.ts`] | — |
 | doing | **Colour a link inside a paragraph from the grammar.** The link, embed, and anchor rules now apply through the same injection, so a link in the middle of a sentence, in a list item, or in a quote gets the HyperMarkDown scopes. Code spans, code blocks, the frontmatter, HTML comments, and math are left out, and a link in raw HTML is coloured because the preview draws it as a link [issue 0118] | Tested with the editor's tokenizer, not yet seen in a running editor. The grammar reads math by the core's rule, checked against the core's parser on 300,000 random lines. Text indented four spaces after a blank line, such as a callout body, is still read as code and not coloured | — |
 | doing | **Automate the by-hand checks.** The Extension Host suite now covers activation, the commands, the association warning and its repair, the Doctor, create-card, and the images the preview posts. What stays by hand is what a test cannot see: colours, the graph's legibility on a real vault, scroll sync, and the feel of live editing [issue 0101] | Not a gate on shipping; it is the reason a release still costs an afternoon. The list in `DEVELOP.md` is shorter by everything the suite now checks | [[hmd-0025]] |
@@ -124,6 +125,7 @@ preview, and the placeholders in a theme.
 
 | Limitation | Why it stands | References |
 | --- | --- | --- |
+| The bundled `len` does not start on Linux with a glibc older than 2.39, such as Debian 12 and Ubuntu 22.04 | LEN 0.3.0 publishes its Linux programs linked against glibc 2.39. Decided on 2026-12-19: the system is upgraded, and no second build is made. The Doctor's `len` line is a Warning there and quotes what the program printed | — |
 | Run needs `hql` on `PATH` on Linux ARM64 | HQL 0.8.0 publishes no binary for it, so the toolchain archive for it carries `d2` only. A toolchain release picks it up when HQL publishes it | [[hmd-0026#running-a-cell]] |
 | Raw HTML in a card is escaped rather than rendered | A webview that renders HTML out of a workspace is a script-injection surface reachable from any cloned repository. Deliberate, and a divergence from the website, which does render it | [[hmd-0021#11-webview-hardening]] |
 | A published card linking to a private one is never flagged | The publication model is unported in the core, so nothing here knows whether a card is published at all (rule HMD017). A listed limitation of the core's conformance to 0.1.0; it arrives here with the core's port | [[hmd-0002#3-expansion]] |
@@ -323,6 +325,8 @@ npm run -w tools/hmd-vsc-ext package
 
 ## Changelog
 
+- 2026-12-19: 0.9.1. Status names it. The build carries `len`, the Doctor has
+  a `len` line, and a new Limitations row for glibc on Linux.
 - 2026-12-19: a Broken row for the integration suite on the hosted macOS
   runner, where the preview test finds two tabs.
 - 2026-12-19: 0.9.0. Status names it, and an Open row for colouring LEN. The

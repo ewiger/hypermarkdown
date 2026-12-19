@@ -374,7 +374,7 @@ describe("Semantic highlighting", () => {
   });
 });
 
-describe("hql, d2 and merman-cli", () => {
+describe("hql, d2, merman-cli and len", () => {
   const hql: Omit<ProgramFacts, "probe"> = {
     name: "hql",
     purpose: "The program that runs HQL cells",
@@ -539,6 +539,55 @@ describe("finding a program", () => {
   });
 });
 
+describe("a bundled program that does not start", () => {
+  const answer = (stdout: string): RunAnswer => ({ missing: false, stdout, stderr: "" });
+  const input = {
+    trusted: true,
+    name: "len",
+    setting: "hyperMarkdown.len.path",
+    configuredPath: null,
+    bundledPath: "/ext/toolchain/bin/len",
+  };
+  const glibc = "/ext/toolchain/bin/len: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.39' not found";
+
+  it("finds the bundled len and reads its version", async () => {
+    const probe = await probeProgram(input, async () => answer("len 0.3.0\n"));
+    expect(probe).toEqual({
+      found: true,
+      command: "/ext/toolchain/bin/len",
+      source: "bundled",
+      version: "0.3.0",
+    });
+  });
+
+  it("falls back to PATH when the bundled program ends with an error", async () => {
+    const tried: string[] = [];
+    const probe = await probeProgram(input, async (command) => {
+      tried.push(command);
+      return command === "len"
+        ? answer("len 0.3.0\n")
+        : { missing: false, failed: true, stdout: "", stderr: `${glibc}\n` };
+    });
+    expect(tried).toEqual(["/ext/toolchain/bin/len", "len"]);
+    expect(probe).toEqual({ found: true, command: "len", source: "PATH", version: "0.3.0" });
+  });
+
+  it("says what the bundled program printed when none is on PATH, as a Warning", async () => {
+    const probe = await probeProgram(input, async (command) =>
+      command === "len"
+        ? { missing: true, stdout: "", stderr: "" }
+        : { missing: false, failed: true, stdout: "", stderr: `${glibc}\n` },
+    );
+    expect(probe).toEqual({
+      found: false,
+      reason: `the len in this build does not start on this system (${glibc}), and none is on PATH`,
+      configured: false,
+    });
+    const row = checkProgram({ name: "len", purpose: "p", without: "w", setting: "s", probe });
+    expect(row.outcome).toBe("warning");
+  });
+});
+
 describe("no program in an untrusted workspace", () => {
   const spy = (): ReturnType<typeof vi.fn<Runner>> =>
     vi.fn<Runner>(async () => ({ missing: false, stdout: "1.0.0", stderr: "" }));
@@ -611,6 +660,7 @@ describe("no program in an untrusted workspace", () => {
     const rows = [
       checkProgram({ name: "d2", purpose: "p", without: "w", setting: "s", probe }),
       checkProgram({ name: "merman-cli", purpose: "p", without: "w", setting: "s", probe }),
+      checkProgram({ name: "len", purpose: "p", without: "w", setting: "s", probe }),
       checkProgram({ name: "hql", purpose: "p", without: "w", setting: "s", probe }),
       checkLanguageServer({
         enabled: true,

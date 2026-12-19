@@ -141,15 +141,19 @@ jobs:
       # `merman-cli`, the Mermaid renderer, is in the toolchain for every
       # platform since 0.7.0, so every VSIX must carry it (issue 0115). Without
       # it a Mermaid cell shows its source and a reason on a fresh install.
-      - name: Check every VSIX carries its d2, merman-cli and hmd-lsp, and its hql where HQL ships one
+      #
+      # `len`, the program of the LEN language, is in the toolchain for every
+      # platform since 0.8.0, so every VSIX must carry it. The Doctor reports
+      # it, and a build that lost it would report a `len` from PATH or none.
+      - name: Check every VSIX carries its d2, merman-cli, hmd-lsp and len, and its hql where HQL ships one
         run: |
           set -euo pipefail
           for vsix in dist-vsix/*.vsix; do
             case "$vsix" in
-              *win32*)                          expected="extension/toolchain/bin/d2.exe extension/toolchain/bin/merman-cli.exe extension/toolchain/bin/hmd-lsp.exe extension/toolchain/bin/hql.exe" ;;
+              *win32*)                          expected="extension/toolchain/bin/d2.exe extension/toolchain/bin/merman-cli.exe extension/toolchain/bin/hmd-lsp.exe extension/toolchain/bin/len.exe extension/toolchain/bin/hql.exe" ;;
               *linux-x64*|*darwin-x64*|*darwin-arm64*)
-                                                expected="extension/toolchain/bin/d2 extension/toolchain/bin/merman-cli extension/toolchain/bin/hmd-lsp extension/toolchain/bin/hql" ;;
-              *)                                expected="extension/toolchain/bin/d2 extension/toolchain/bin/merman-cli extension/toolchain/bin/hmd-lsp" ;;
+                                                expected="extension/toolchain/bin/d2 extension/toolchain/bin/merman-cli extension/toolchain/bin/hmd-lsp extension/toolchain/bin/len extension/toolchain/bin/hql" ;;
+              *)                                expected="extension/toolchain/bin/d2 extension/toolchain/bin/merman-cli extension/toolchain/bin/hmd-lsp extension/toolchain/bin/len" ;;
             esac
             for file in $expected; do
               if ! unzip -l "$vsix" | grep -q "$file"; then
@@ -159,20 +163,6 @@ jobs:
               fi
               echo "ok $vsix → $file"
             done
-          done
-
-      # The toolchain carries `len` since 0.8.0. The extension does not run it,
-      # so `.vscodeignore` leaves it out. A VSIX that carries it has lost that
-      # rule.
-      - name: Check no VSIX carries len
-        run: |
-          set -euo pipefail
-          for vsix in dist-vsix/*.vsix; do
-            if unzip -l "$vsix" | grep -qE 'extension/toolchain/(bin/len(\.exe)?$|licenses/len/)'; then
-              echo "::error::$vsix carries len, which the extension does not run" >&2
-              exit 1
-            fi
-            echo "ok $vsix carries no len"
           done
 
       # `vsce` rewrites relative links in the packaged README against the

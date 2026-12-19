@@ -146,6 +146,7 @@ not written yet.
 | `hyperMarkdown.languageServer.enabled` | `true` | Start `hmd-lsp` for `.hmd` files. It never starts in an untrusted or a virtual workspace. |
 | `hyperMarkdown.languageServer.path` | `""` | An `hmd-lsp` to start instead of the default. Empty uses the bundled one, falling back to `hmd-lsp` on `PATH`. |
 | `hyperMarkdown.hql.path` | `""` | An `hql` to run cells with instead of the bundled one. Empty uses the bundled `hql`, falling back to `hql` on `PATH`. A shell alias is not on `PATH`. |
+| `hyperMarkdown.len.path` | `""` | A `len` to use instead of the bundled one. Empty uses the bundled `len`, falling back to `len` on `PATH`. The extension does not run `len` on a card yet; the Doctor reports where it is and which version it is. |
 
 ## Commands
 
@@ -221,7 +222,7 @@ reload.
 If a `.hmd` file shows no link colours, no hover and no **Run HQL Cell** lens,
 run **HyperMarkDown: Doctor** from the Command Palette. It checks the language
 id of the file, the vault, the vault's configuration, workspace trust, the
-language server, semantic highlighting, `hql`, `d2` and `merman-cli`, and it
+language server, semantic highlighting, `hql`, `d2`, `merman-cli` and `len`, and it
 writes one line for each check. A fix that the extension can apply is a button
 above its line.
 The report is read-only, so you can copy all of it into a bug report.
@@ -241,8 +242,13 @@ Each line has one of five outcomes:
 A FAILED or a WARNING line says what failed, why it matters, and how to
 resolve it.
 
+A build for one platform carries `len`, the program of
+[LEN](https://github.com/ewiger/len). On Linux it needs glibc 2.39 or later,
+which Ubuntu 24.04 has. On an older system the `len` line is a WARNING that
+quotes what the program printed, and nothing else in the extension changes.
+
 In an untrusted workspace, the Doctor runs no program. The `hql`, `d2`,
-`merman-cli` and language server lines are SKIPPED, with the reason "The workspace is not
+`merman-cli`, `len` and language server lines are SKIPPED, with the reason "The workspace is not
 trusted; programs are not run." and the button **Manage Workspace Trust**.
 
 The most common cause is a `files.associations` entry in your settings that
