@@ -1,0 +1,221 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "LEN",
+  "scopeName": "source.len",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#string" },
+    { "include": "#module" },
+    { "include": "#import" },
+    { "include": "#form" },
+    { "include": "#declaration" },
+    { "include": "#query" },
+    { "include": "#keyword" },
+    { "include": "#constant" },
+    { "include": "#intrinsic" },
+    { "include": "#annotation" },
+    { "include": "#qualifier" },
+    { "include": "#name" },
+    { "include": "#call" },
+    { "include": "#number" },
+    { "include": "#operator" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comment": {
+      "patterns": [
+        {
+          "comment": "A doc comment: three slashes, and not four.",
+          "match": "(///)(?!/).*$",
+          "name": "comment.line.documentation.len",
+          "captures": {
+            "1": { "name": "punctuation.definition.comment.len" }
+          }
+        },
+        {
+          "match": "(//).*$",
+          "name": "comment.line.double-slash.len",
+          "captures": {
+            "1": { "name": "punctuation.definition.comment.len" }
+          }
+        }
+      ]
+    },
+    "string": {
+      "comment": "A string may not span lines, so the rule closes at the end of the line. The lexer takes any character after a backslash.",
+      "begin": "\"",
+      "end": "\"|$",
+      "name": "string.quoted.double.len",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.string.begin.len" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.len" }
+      },
+      "patterns": [
+        {
+          "match": "\\\\.",
+          "name": "constant.character.escape.len"
+        }
+      ]
+    },
+    "module": {
+      "comment": "module formal.satisfaction",
+      "match": "\\b(module)\\s+([\\p{L}_][\\p{L}\\p{N}_]*(?:\\.[\\p{L}_][\\p{L}\\p{N}_]*)*)",
+      "captures": {
+        "1": { "name": "keyword.other.module.len" },
+        "2": { "name": "entity.name.namespace.len" }
+      }
+    },
+    "import": {
+      "comment": "import std.knowledge as k, and from ontology.membership import Person.",
+      "patterns": [
+        {
+          "match": "\\b(import|from)\\s+([\\p{L}_][\\p{L}\\p{N}_]*(?:\\.[\\p{L}_][\\p{L}\\p{N}_]*)+|\\p{Ll}[\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": { "name": "keyword.control.import.len" },
+            "2": { "name": "entity.name.namespace.len" }
+          }
+        },
+        {
+          "match": "\\b(as)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": { "name": "keyword.control.import.len" },
+            "2": { "name": "entity.name.namespace.len" }
+          }
+        },
+        {
+          "match": "\\b(?:import|from|as|except)\\b",
+          "name": "keyword.control.import.len"
+        }
+      ]
+    },
+    "form": {
+      "comment": "form within: m has x ∈ y. The name of the form is marked. The words after the colon are the module's own syntax, which a grammar cannot know.",
+      "match": "\\b(form)\\b(?:\\s+([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(:))?",
+      "captures": {
+        "1": { "name": "storage.type.form.len" },
+        "2": { "name": "entity.name.tag.form.len" },
+        "3": { "name": "punctuation.separator.form.len" }
+      }
+    },
+    "declaration": {
+      "comment": "The word that declares, and the name it gives. const and decl take names that start with a capital, which the name rule marks.",
+      "patterns": [
+        {
+          "match": "\\b(type)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": { "name": "storage.type.len" },
+            "2": { "name": "entity.name.type.len" }
+          }
+        },
+        {
+          "match": "\\b(rel|fn)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": { "name": "storage.type.function.len" },
+            "2": { "name": "entity.name.function.len" }
+          }
+        },
+        {
+          "match": "\\b(rule|claim|goal|query)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": { "name": "storage.type.len" },
+            "2": { "name": "entity.name.function.statement.len" }
+          }
+        },
+        {
+          "match": "\\b(?:private|internal)\\b",
+          "name": "storage.modifier.len"
+        },
+        {
+          "match": "\\b(?:type|const|rel|fn|decl|fact|rule|query|claim|goal)\\b",
+          "name": "storage.type.len"
+        }
+      ]
+    },
+    "query": {
+      "comment": "?- opens a query.",
+      "match": "\\?-",
+      "name": "keyword.other.query.len"
+    },
+    "keyword": {
+      "comment": "The words of compound propositions.",
+      "patterns": [
+        {
+          "match": "\\b(?:forall|exists)\\b",
+          "name": "keyword.other.quantifier.len"
+        },
+        {
+          "match": "\\b(?:implies|and|or|not)\\b",
+          "name": "keyword.operator.logical.len"
+        }
+      ]
+    },
+    "constant": {
+      "match": "\\b(?:true|false)\\b",
+      "name": "constant.language.boolean.len"
+    },
+    "intrinsic": {
+      "comment": "The types the language itself names.",
+      "match": "\\b(?:ClaimRef|RuleRef|TypeRef|GoalRef|RelationRef|Rel|Fn|String|Integer|Boolean|Prop)\\b",
+      "name": "support.type.len"
+    },
+    "annotation": {
+      "comment": "A type after a colon: x: Element, Horn: r.Backend. A colon after [ belongs to a form such as (a)-[:FOLLOWS]->(b), and is left alone.",
+      "match": "(?<!\\[)(:)\\s*(?:([\\p{L}_][\\p{L}\\p{N}_]*)(\\.))?(\\p{Lu}[\\p{L}\\p{N}_]*)",
+      "captures": {
+        "1": { "name": "punctuation.separator.annotation.len" },
+        "2": { "name": "entity.name.namespace.len" },
+        "3": { "name": "punctuation.accessor.len" },
+        "4": {
+          "patterns": [
+            { "include": "#intrinsic" },
+            {
+              "match": ".+",
+              "name": "entity.name.type.len"
+            }
+          ]
+        }
+      }
+    },
+    "qualifier": {
+      "comment": "The module alias of a qualified name: the r of r.premises.",
+      "match": "(?<![\\p{L}\\p{N}_.])([\\p{L}_][\\p{L}\\p{N}_]*)(\\.)(?=[\\p{L}_])",
+      "captures": {
+        "1": { "name": "entity.name.namespace.len" },
+        "2": { "name": "punctuation.accessor.len" }
+      }
+    },
+    "name": {
+      "comment": "A name that starts with a capital: a constant, or a type where no colon says so.",
+      "match": "(?<![\\p{L}\\p{N}_])\\p{Lu}[\\p{L}\\p{N}_]*",
+      "name": "variable.other.constant.len"
+    },
+    "call": {
+      "comment": "A relation or a function applied in its plain form: ancestor(Alice, Bob).",
+      "match": "(?<![\\p{L}\\p{N}_])[\\p{Ll}_][\\p{L}\\p{N}_]*(?=\\()",
+      "name": "entity.name.function.len"
+    },
+    "number": {
+      "comment": "The lexer reads a digit and every letter, digit and underscore after it as one number.",
+      "match": "(?<![\\p{L}\\p{N}_])\\d[\\p{L}\\p{N}_]*",
+      "name": "constant.numeric.len"
+    },
+    "operator": {
+      "comment": "Every symbol is a token of its own to the lexer. The arrows are joined here so that they take one colour.",
+      "match": ":-|->|=>|[=*?<>!+\\-/|&]|\\p{Sm}",
+      "name": "keyword.operator.len"
+    },
+    "punctuation": {
+      "patterns": [
+        { "match": "[{}]", "name": "punctuation.section.braces.len" },
+        { "match": "[()]", "name": "punctuation.section.parens.len" },
+        { "match": "[\\[\\]]", "name": "punctuation.section.brackets.len" },
+        { "match": ",", "name": "punctuation.separator.comma.len" },
+        { "match": "\\.", "name": "punctuation.accessor.len" },
+        { "match": ":", "name": "punctuation.separator.colon.len" },
+        { "match": ";", "name": "punctuation.terminator.len" }
+      ]
+    }
+  }
+}

@@ -23,6 +23,13 @@ against
 
 ### Added
 
+- **Syntax highlighting for LEN.** A `.len` file opens as the language `len`,
+  and the body of a `len` fence in a card is coloured the same way. The
+  grammar marks the reserved words, comments, strings, numbers, declared
+  names, types and constants. The words of a `form` are the module's own
+  syntax and stay in the plain colour. Comment toggling and bracket matching
+  work in both places.
+
 - **The Doctor checks `merman-cli`.** The report has a `merman-cli` line beside
   the `d2` line. It says where the program that draws Mermaid diagrams was
   found and which version it is, or that it was not found. In an untrusted
