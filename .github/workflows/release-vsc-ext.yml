@@ -161,6 +161,20 @@ jobs:
             done
           done
 
+      # The toolchain carries `len` since 0.8.0. The extension does not run it,
+      # so `.vscodeignore` leaves it out. A VSIX that carries it has lost that
+      # rule.
+      - name: Check no VSIX carries len
+        run: |
+          set -euo pipefail
+          for vsix in dist-vsix/*.vsix; do
+            if unzip -l "$vsix" | grep -qE 'extension/toolchain/(bin/len(\.exe)?$|licenses/len/)'; then
+              echo "::error::$vsix carries len, which the extension does not run" >&2
+              exit 1
+            fi
+            echo "ok $vsix carries no len"
+          done
+
       # `vsce` rewrites relative links in the packaged README against the
       # repository root and ignores `repository.directory`, so a `../../doc/…`
       # link ships as a 404 on the listing. Nothing else catches it: the file

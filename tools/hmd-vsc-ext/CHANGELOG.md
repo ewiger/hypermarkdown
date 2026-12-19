@@ -21,6 +21,8 @@ against
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-19
+
 ### Added
 
 - **Syntax highlighting for LEN.** A `.len` file opens as the language `len`,
@@ -39,6 +41,11 @@ against
 
 - **The virtual-workspace note names Mermaid.** D2 and Mermaid diagrams both
   show their source in a virtual workspace, and the note now says so.
+
+- **The build is staged from toolchain 0.8.0**, where it was staged from
+  0.7.0. `d2` 0.9.0, `merman-cli` 0.11.0, `hmd-lsp` 0.1.0 and `hql` 0.8.0 are
+  the same programs. Toolchain 0.8.0 also holds `len` 0.3.0. The extension
+  does not run `len`, so no build carries it.
 
 ## [0.8.1] — 2026-11-30
 
@@ -571,7 +578,9 @@ built yet, and the flag comes off when they are.
   card being published and never warns about a public card linking to a private
   one.
 
-[Unreleased]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.8.0...HEAD
+[Unreleased]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.9.0...HEAD
+[0.9.0]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.8.1...vsc-ext-v0.9.0
+[0.8.1]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.8.0...vsc-ext-v0.8.1
 [0.8.0]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.7.0...vsc-ext-v0.8.0
 [0.6.1]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.6.0...vsc-ext-v0.6.1
 [0.7.0]: https://github.com/ewiger/hypermarkdown/compare/vsc-ext-v0.6.1...vsc-ext-v0.7.0

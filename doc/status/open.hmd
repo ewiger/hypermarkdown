@@ -75,7 +75,7 @@ the board, in the order this view lists them.
 <!-- hql:output hash=5a4227e6b146 status=ok -->
 | state   | rows |
 | ------- | ---- |
-| doing   | 9    |
+| doing   | 10   |
 | todo    | 27   |
 | blocked | 3    |
 | backlog | 17   |
@@ -100,6 +100,7 @@ Every open row, `doing` first, then `todo`, `blocked`, `backlog` and
 | doing   | Cells, rendered by the tools.                                                                      | [lang](lang.hmd)           |
 | doing   | Rearrange the site                                                                                 | [pages](pages.hmd)         |
 | doing   | Colour a `d2` listing in the editor.                                                               | [vsc-ext](vsc-ext.hmd)     |
+| doing   | Colour LEN in the editor.                                                                          | [vsc-ext](vsc-ext.hmd)     |
 | doing   | Colour a fence nested in a list or a quote.                                                        | [vsc-ext](vsc-ext.hmd)     |
 | doing   | Colour a link inside a paragraph from the grammar.                                                 | [vsc-ext](vsc-ext.hmd)     |
 | doing   | Automate the by-hand checks.                                                                       | [vsc-ext](vsc-ext.hmd)     |

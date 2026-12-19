@@ -26,3 +26,10 @@ vitest.config.ts
 DEVELOP.md
 .gitignore
 *.vsix
+
+# The toolchain carries `len` since 0.8.0. The extension colours LEN and does
+# not run `len`, so the program and its licence stay out of the VSIX. Remove
+# these lines when the extension starts the program.
+toolchain/bin/len
+toolchain/bin/len.exe
+toolchain/licenses/len/**
