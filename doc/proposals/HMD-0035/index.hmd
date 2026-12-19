@@ -1,0 +1,611 @@
+---
+nav:
+  visibility: public
+---
+
+# HMD-0035: Templates — `.hmt` files as card types and card skeletons
+
+**Status**: drafted
+**Created**: 2026-12-06
+**Targets**: HyperMarkDown 0.2.0
+**Source**: the first sketch's templates chapter, which asked for parameterized
+text on Jinja2, and a request of 2026-12-06 for a template that is also a type
+which `hmd lint` checks
+
+## Abstract
+
+A **template** is a file with the extension `.hmt`, stored in the namespace
+beside the cards. It does two jobs with one declaration. As a **type**, it
+declares the frontmatter fields a card must have, with a type for each field,
+and the sections a card must contain. The fields are declared in a pinned
+subset of JSON Schema, written in YAML. A card names its template with a new
+reserved frontmatter key, `template`, and `hmd lint` then checks the card
+against the template. As a **skeleton**, the body of the template is the text
+of a new card, with a placeholder such as `{{ title }}` wherever the value of
+a field belongs. `hmd new` fills the placeholders and writes the card. The
+fields that the type checks are the same fields that the placeholders insert.
+
+```text
+templates/adr.hmt                     the template
+---
+description: A decision record
+fields:
+  type: object
+  required: [id, title, status, created]
+  properties:
+    id:      {type: string}
+    title:   {type: string}
+    status:
+      enum: [drafted, accepted, rejected, deferred, withdrawn, superseded]
+      default: drafted
+    created: {type: string, format: date, default: today}
+sections:
+  optional: [Non-goals]
+---
+# {{ id }}: {{ title }}
+
+## Abstract
+
+## Non-goals
+
+## Specification
+```
+
+```text
+decisions/0007.hmd                    a card of that type
+---
+template: adr
+id: ADR-0007
+title: Store sessions in Redis
+status: accepted
+created: 2026-12-06
+---
+# ADR-0007: Store sessions in Redis
+
+## Abstract
+...
+## Specification
+...
+```
+
+## Motivation
+
+- **Frontmatter is data that nothing checks.** A card's frontmatter is read by
+  HQL queries, by the trackers in this repository, and by the site. Today a
+  misspelled status or a missing date is found when a query returns the wrong
+  rows. A declared type lets `hmd lint` report the mistake in the card where
+  it was made.
+- **A kind of document has a required outline.** A decision record needs a
+  motivation and a specification. A tracker in this repository needs Status,
+  Open, Broken, Limitations, and Done, in that order. That rule is written in
+  prose today and is checked by a person. A template states the outline once
+  and the linter checks it.
+- **New cards are copied from old ones.** The proposals here start from
+  `TEMPLATE.md`, which is copied by hand and has its placeholders replaced by
+  hand. A skeleton that a command fills removes the copying, and the result
+  already passes the check.
+- **One file keeps the type and the skeleton in step.** If the outline were
+  declared in one file and the starting text in another, the two would
+  disagree after the first edit. The body of the template is the outline.
+
+The risk is a change of meaning for cards that exist. A card that already has
+an author's own `template` key in its frontmatter is read differently once the
+key is reserved. *Backwards Compatibility* states what happens.
+
+## Goals
+
+- A card that `hmd new` writes from a template passes the check of that
+  template with no edit.
+- Every rule can be implemented the same way in Python, TypeScript, and Rust,
+  and pinned by a conformance case. This rules out a template engine that
+  exists in one language only.
+- A card without a `template` key behaves exactly as it does today.
+
+## Non-goals
+
+- **No expressions, conditionals, or loops.** A placeholder inserts one value.
+  The first sketch asked for iteration over query results. That belongs to
+  HQL, which already writes computed content into a card through cells.
+- **No template call inside a card.** The sketch's `{{template|arg=value}}`
+  form, which expands a template in the middle of a card's body, is not part of
+  this record. A template here produces a whole card, once.
+- **Not all of JSON Schema.** The fields are declared in a subset of it that
+  this record lists keyword by keyword. The whole of JSON Schema would have to
+  be implemented three times, and its references, combinators, and regular
+  expressions are rules that frontmatter does not need.
+- **No inheritance.** A template does not extend another template, and a card
+  names one template.
+- **No checking of Markdown cards.** The frontmatter of a `.md` card is not
+  interpreted, and that includes `template`.
+
+## Specification
+
+### Template files
+
+A template is one file below the namespace root.
+
+- A file with the extension `.hmt` is a **template**. The extension is compared
+  exactly, as card extensions are. A template MUST be valid UTF-8.
+- A template is not a card. A wikilink or an embed MUST NOT bind to it, the
+  recursive search for cards MUST NOT return it, and a publisher MUST NOT
+  publish it. Its body contains placeholders, so reading it as a card would
+  report links that no author wrote.
+- A template MUST open with a frontmatter block, under the same delimiter rule
+  as a card. The block is the template's **declaration**. The text after the
+  block is the template's **body**.
+- A template and a card may share a name in one directory. `adr.hmt` and
+  `adr.hmd` do not compete, because a card reference never binds `.hmt` and a
+  `template` value never binds a card.
+
+### The declaration
+
+The declaration is a YAML mapping with four keys.
+
+```yaml
+description: A decision record      # optional, a string for people and tools
+fields:                             # optional, a JSON Schema for the card's frontmatter
+  type: object
+  required: [status]
+  properties:
+    status: {enum: [drafted, accepted], default: drafted}
+sections:                           # optional
+  optional: [Non-goals]
+card:                               # optional, frontmatter copied into a new card
+  nav: {visibility: public}
+```
+
+- Any other top-level key MUST be reported as an error (HMD022). The
+  declaration is the template's own format, so an unknown key is a spelling
+  mistake and not an author's property.
+- The order of the keys of `fields.properties` is significant. It is the order
+  in which `hmd new` writes the fields into a new card.
+- `card` is a mapping that `hmd new` copies into the frontmatter of a new
+  card. It MAY set the reserved keys `tags`, `use`, `import`, and `nav`, and
+  any property that is not a declared field. It MUST NOT set `template` or a
+  declared field. Placeholders are not recognized in it.
+
+### Fields
+
+`fields` is a JSON Schema that describes the card's frontmatter as an object.
+A **field** is one property of that schema: a top-level frontmatter key of the
+card.
+
+- The schema is read as
+  [JSON Schema, draft 2020-12](https://json-schema.org/draft/2020-12), written
+  in YAML. Only the keywords listed in this section are part of the subset.
+- A keyword outside the subset MUST be reported as an error (HMD022). JSON
+  Schema tells a validator to ignore a keyword it does not know. A template
+  that used `pattern` or `oneOf` would then be checked by one tool and not by
+  another, so the template is refused instead.
+- A value conforms to a keyword of the subset exactly when JSON Schema says
+  so, with two additions that this section states: `format` is enforced, and
+  a YAML date conforms to a date string.
+
+The keywords of `fields` itself:
+
+| Keyword | Value |
+| --- | --- |
+| `type` | optional; when present it MUST be `object` |
+| `properties` | a mapping from field name to field schema |
+| `required` | a list of field names that a card must set; each MUST be a key of `properties` |
+
+```abnf
+field-name = ( ALPHA / "_" ) *( ALPHA / DIGIT / "_" / "-" )
+```
+
+- A field name MUST match `field-name` and MUST NOT be `template`, `tags`,
+  `use`, `import`, or `nav`.
+
+The keywords of a field schema:
+
+| Keyword | Value |
+| --- | --- |
+| `type` | one of `string`, `integer`, `number`, `boolean`, `array`; required unless `enum` is present |
+| `enum` | a non-empty list of strings, integers, numbers, or booleans; the value must equal one of them |
+| `format` | with `type: string` only: `date` or `hmd-ref` |
+| `items` | with `type: array` only, and required there: a field schema whose `type` is not `array` |
+| `default` | a value that conforms to the field schema, used by `hmd new` only |
+| `description` | a string, shown when a tool asks for the value |
+
+- `format` is enforced. JSON Schema lets a validator treat `format` as a
+  comment, and a date that is not checked is the mistake this record exists to
+  report.
+- `format: date` accepts a calendar date written `YYYY-MM-DD`. Some YAML
+  parsers return an unquoted `2026-12-06` as a date and others as a string.
+  Both conform, and both are treated as the string `2026-12-06`.
+- `format: hmd-ref` accepts a string that is a well-formed link target and
+  resolves to a card. It is this language's own format, since JSON Schema has
+  none for a reference to a card. The value is resolved from the card that
+  sets it, by the rules for a wikilink in that card's body. A value that does
+  not resolve is reported with the diagnostic a wikilink would get, at the
+  value.
+- A field with `format: date` MAY declare `default: today`. `hmd new` replaces
+  it with the current local date. No other default is computed.
+- A card MAY set frontmatter keys that `properties` does not list. They stay
+  the author's and are not checked.
+
+A placeholder inserts a field's value as text:
+
+| Value | Text a placeholder inserts |
+| --- | --- |
+| a string, with or without a `format` | the string |
+| an integer | its decimal digits |
+| a number | its shortest decimal form |
+| a boolean | `true` or `false` |
+| an array | the text of each entry, joined by `, ` |
+
+### Placeholders
+
+A placeholder in the body of a template names a field.
+
+```abnf
+placeholder = "{{" *SP field-ref *SP "}}"
+field-ref   = field-name / %s"card.name"
+escape      = "\{{"
+```
+
+- A placeholder is replaced by the text of the field's value, as the table
+  under *Fields* gives it. `card.name` is the name of the new card: its file name
+  without the extension.
+- Replacement is one pass over the body, and it applies everywhere, inside
+  code spans and fenced code included. Inserted text is never scanned for
+  another placeholder.
+- `\{{` yields the two characters `{{` and starts no placeholder.
+- A `{{` that is not escaped and does not start a well-formed placeholder, and
+  a placeholder that names an undeclared field, MUST each be reported as an
+  error in the template (HMD022). A misspelled field name would otherwise
+  reach every card written from the template.
+- A placeholder for a field that has no value inserts nothing. This can happen
+  only for a field that `required` does not list and that has no default.
+
+### Sections
+
+The headings in the body of a template are the outline that a card must
+follow. Every heading is a required section, unless the declaration lists it
+under `sections.optional`. The text to the right of each heading below is a
+comment for the reader and is not part of the template:
+
+```text
+---
+sections:
+  optional: [Non-goals]
+---
+# {{ id }}: {{ title }}      required
+## Abstract                  required
+## Non-goals                 optional, because it is listed above
+## Specification             required
+### Diagnostics              required, and must be under Specification
+```
+
+A card that names this template is checked by `hmd lint`. A card with no
+`## Specification` heading gets this warning:
+
+```text
+decisions/0007.hmd:7:1 HMD025 warning section 'Specification' is required by templates/adr.hmt
+```
+
+The rules:
+
+- Each heading of the template's body is a **declared section**. Headings nest
+  by level, as they do in a card: a heading is the child of the nearest earlier
+  heading with a lower level.
+- A declared section is **optional** when its heading text, normalized by the
+  rule in *Heading anchors*, equals an entry of `sections.optional` normalized
+  the same way. Every other declared section is **required**. An entry of
+  `sections.optional` that matches no heading of the template MUST be reported
+  as an error (HMD022).
+- A heading of a card **matches** a declared section when three things hold:
+  the levels are equal, the normalized heading identifiers are equal, and the
+  card heading's parent is the heading that matched the declared section's
+  parent. For a declared section with no parent, the card heading must have no
+  parent either.
+- A declared heading that contains a placeholder is compared after the
+  placeholder is replaced with the value from the card's own frontmatter. With
+  the template of the *Abstract*, the card whose `id` is `ADR-0007` must open
+  with a heading whose text is `ADR-0007: Store sessions in Redis`. If a field
+  that the heading names has no valid value in the card, the section and its
+  children are not checked.
+- A card MUST contain a matching heading for every required section whose
+  parent section is matched, or that has no parent. The children of an optional
+  section are checked only when the optional section is present.
+- Under one parent, the headings that match declared sections MUST appear in
+  the order in which the template declares them.
+- A card MAY contain headings that match no declared section, at any place.
+  A specification section needs subsections that no template can predict.
+- Only the card's own headings count. A heading that an embed brings into the
+  card does not satisfy a required section.
+
+### Naming a template from a card
+
+A HyperMarkDown card names its template with the reserved key `template`.
+
+```yaml
+template: adr
+```
+
+- `template` is the fifth reserved frontmatter key. Its value is one string, a
+  page reference with no fragment and no display text. The reference MAY end in
+  `.hmt`, which is removed before matching.
+- The reference is resolved by the name resolution rules for a card reference,
+  with three differences: only a file with the extension `.hmt` is bound, there
+  is no folder-note step, and a named import does not apply, because a named
+  import binds a card. A wildcard import adds its directory to the places that
+  are tried, as it does for a card reference. `use: no_autodiscovery` turns off
+  the recursive search for a template as it does for a card.
+- A value that is not a well-formed reference, that resolves to no template,
+  or that the recursive search matches to more than one template MUST be
+  reported as an error at the key (HMD021).
+- `template` does not inherit. A `template` key in a folder note types the
+  folder note alone.
+
+### Checking a card
+
+A card that names a template that resolves is checked against it.
+
+- A field that `required` lists and that the card's frontmatter does not set
+  MUST be reported as an error at the `template` key (HMD023).
+- A field whose value does not conform to its field schema MUST be reported as
+  an error at the value (HMD024). This applies to every field that the card
+  sets, whether or not `required` lists it.
+- A required section with no matching heading MUST be reported as a warning
+  (HMD025), at the heading that matched its parent, or at the `template` key
+  when it has no parent.
+- A heading that matches a declared section but stands before a heading that
+  the template declares earlier MUST be reported as a warning at that heading
+  (HMD025).
+- When the template itself has an error (HMD022), the cards that name it are
+  not checked against it, and the error is reported once, in the template.
+
+Field diagnostics are errors because a query reads the value and a wrong type
+gives a wrong result. Section diagnostics are warnings because a card that is
+still being written lacks sections for a while, and a warning does not fail
+the build.
+
+### Diagnostics
+
+```text
+HMD021 | error   | The template key does not name exactly one template
+message: "template '<value>' does not resolve to a template"
+
+HMD022 | error   | A template is malformed
+message: "<what is wrong>"   reported in the .hmt file
+
+HMD023 | error   | A card lacks a required field of its template
+message: "field '<name>' is required by <template path>"
+
+HMD024 | error   | A field's value does not conform to its field schema
+message: "field '<name>' must be <what the schema requires>, as <template path> declares"
+
+HMD025 | warning | A card lacks a section of its template, or has it out of order
+message: "section '<heading text>' is required by <template path>"
+message: "section '<heading text>' must come after '<heading text>', as in <template path>"
+```
+
+HMD022 covers a declaration that is not a YAML mapping, an unknown declaration
+key, a `fields` schema that uses a keyword outside the subset or uses one
+wrongly, a default that does not conform to its own field schema, a malformed
+or unknown placeholder, and an entry of `sections.optional`
+that matches no heading.
+
+### Writing a card from a template
+
+`hmd new` writes one card.
+
+```text
+hmd new <template> <path> [--set <field>=<value>]...
+```
+
+```text
+new(template_ref, path, given):
+  1. fail if a file exists at path
+  2. resolve template_ref from the directory of path; fail if it does not
+     resolve, or if the template has an error
+  3. for each field of properties, in order:
+       value := given[field], else the field's default, else none
+       fail if value is none and required lists the field
+       fail if value does not conform to the field schema
+  4. frontmatter := template: <template_ref as written>
+                    then the keys of the declaration's card mapping
+                    then each field that has a value, in declared order
+  5. body := the template's body with every placeholder replaced
+  6. write frontmatter and body to path
+```
+
+- A value given with `--set` is text. For a field whose `type` is `string`
+  the text is the value. For any other field the text is parsed as a YAML
+  value, so `--set draft=true` gives a boolean and `--set owners=[ann, bo]`
+  gives an array.
+- A failure MUST write nothing and MUST name the field or the file that caused
+  it.
+- Values MUST be written into the frontmatter by a YAML serializer. A value is
+  never pasted into the YAML text, so a value that contains a colon or a line
+  break cannot add a key.
+- The card that `new` writes MUST raise none of HMD021 to HMD025.
+- An editor MAY offer the same operation and ask for each field in turn, using
+  the field's `description`. It MUST produce the same bytes as `hmd new` for
+  the same values.
+
+## Alternatives considered
+
+- **Jinja2 or Mustache as the placeholder language.** The first sketch chose
+  Jinja2 because the site build already uses it. Jinja2 exists in Python only.
+  The TypeScript and Rust ports of it differ from it in details, and those
+  details cannot be pinned by a conformance case. Mustache is specified, but
+  its sections and partials are a second language for conditions and loops
+  beside HQL. Substitution alone has one rule and is the same everywhere.
+- **A field format of this language's own.** The first draft of this record
+  declared each field with a short form such as `{type: enum, values: [...]}`.
+  Authors would have had to learn it, and no existing tool could read it. A
+  subset of JSON Schema costs the specification one list of keywords, and an
+  editor's YAML support can already read the result.
+- **All of JSON Schema.** Its references, its combinators such as `oneOf`, and
+  its regular expressions would each have to behave the same in Python,
+  TypeScript, and Rust. The libraries for the three languages do not agree on
+  every case, and no conformance case could pin all of them.
+- **A card with a marker in place of a new extension.** A `.hmd` file with
+  `kind: template` in its frontmatter would be linted, searched, and published
+  as a card, and every placeholder inside a link would be reported. Each tool
+  would need an exception. An extension lets every tool decide from the file
+  name.
+- **The outline declared as a list in the frontmatter.** A list of heading
+  names is easy to check, but the skeleton would repeat it, and the two would
+  drift apart.
+- **`type` as the name of the key.** It reads well and many vaults already use
+  it for their own purposes, so reserving it would change more cards that
+  exist. It also says nothing about where the type is declared.
+
+## Backwards Compatibility
+
+- A `.hmt` file was ignored before and is not a card now. No reference changes
+  what it resolves to.
+- A card with no `template` key is read as before.
+- A card that already has an author's `template` key is now checked. If the
+  value does not resolve to a `.hmt` file, the card gets HMD021, an error.
+  The remedy is to rename the key. Reserving a key is a change to how a
+  conforming card is read, so it is a minor version of the language and not a
+  patch.
+- This record targets 0.2.0, the version that HQL path also targets. If one of
+  the two is ready first, it takes 0.2.0 and the other takes the next minor
+  version.
+
+## Security Considerations
+
+- A template is data. Replacement inserts text and evaluates nothing, and
+  there is no expression, no file inclusion, and no call to a program.
+- Inserted text is not scanned again, so a value cannot introduce a
+  placeholder.
+- Values reach the frontmatter through a YAML serializer, so a value cannot
+  add or replace a frontmatter key.
+- `hmd new` refuses to overwrite a file and writes only the path it was given.
+- A value can contain HyperMarkDown syntax, such as an embed, and that syntax
+  is live in the new card. The person who runs `hmd new` supplies the values,
+  so this gives them nothing they could not type into the card.
+- There is no regular expression in a declaration, so a template cannot make
+  the linter run a pattern that takes exponential time.
+
+## Deployment / Activation
+
+1. Answer the open questions and accept the record.
+2. Write the rules into the specification and add the conformance cases,
+   generated from the Python implementation.
+3. Implement the check in `hmd lint` and add `hmd new`.
+4. Implement the check in `@hypermarkdown/core`, and the resolution of a
+   `template` value in the Rust crate.
+5. Associate `.hmt` with the editor, and add the command that writes a card
+   from a template.
+6. Release the language version and the tools that conform to it.
+7. Convert `doc/proposals/TEMPLATE.md` to a template, as the first use in this
+   repository.
+
+## Reference Implementation
+
+- **Specification:** `doc/wiki/hmd-lang-spec.hmd`: a term for *template*, a
+  *Templates* section, `template` in *Frontmatter block* and *Frontmatter*,
+  and five rows in *Diagnostics*.
+- **Python, canonical:** `tools/hmd/src/hypermarkdown/frontmatter.py` (the
+  reserved key), `resolve.py` (binding `.hmt`), `lint/rules.py` (HMD021 to
+  HMD025), a new module for the declaration and for replacement, and
+  `cli.py` (`hmd new`).
+- **TypeScript:** `tools/hmd-ts-core/`: the declaration, the check, and
+  replacement, so the editor reports the same diagnostics and can write a card.
+- **Rust:** `tools/hmd-rs-core/`: resolving a `template` value to a file. The
+  crate does not lint, so it checks nothing.
+- **Editor:** `tools/hmd-vsc-ext/`: `.hmt` opens with HyperMarkDown
+  highlighting, and a command writes a card from a template.
+
+## Test Plan
+
+Conformance cases under `examples/conformance/cases/`, run by every runner:
+
+- `template-conforms` — a card with every field and every section raises
+  nothing.
+- `template-unresolved` — `template: missing` is HMD021, and two templates of
+  one name found by the recursive search are HMD021.
+- `template-malformed` — an unknown declaration key, a JSON Schema keyword
+  outside the subset such as `pattern`, an undeclared placeholder, and an
+  unclosed `{{` are each HMD022, and the cards that name the template
+  get no other template diagnostic.
+- `template-field-missing` — an absent field that `required` lists is HMD023,
+  and an absent field that it does not list is not reported.
+- `template-field-type` — one wrong value for each `type`, for `enum`, for
+  `items`, and for each `format` is HMD024, and a date is accepted both quoted
+  and unquoted.
+- `template-section-missing` — a missing required section is HMD025, a missing
+  optional section is not, and a section supplied only by an embed is HMD025.
+- `template-section-order` — two declared sections in the wrong order are
+  HMD025, and an undeclared heading between them is not reported.
+- `template-heading-placeholder` — a first heading that disagrees with the
+  card's `title` is HMD025.
+- `template-not-a-card` — `[[adr]]` does not bind `adr.hmt`.
+
+Unit tests of `hmd new` in `tools/hmd/tests/`: the written card lints clean, a
+missing required value writes nothing, an existing file is not overwritten, a
+value containing `: ` and a value containing `{{` are written literally.
+
+```bash
+uv run python -m pytest tools/hmd/tests
+npm run -w @hypermarkdown/core test
+cargo test --manifest-path tools/hmd-rs-core/Cargo.toml
+```
+
+## Open Questions
+
+- What is the name of the frontmatter key with which a card names its
+  template? This record writes `template: adr`. The alternatives are
+  `type: adr` and `implements: adr`.
+- May a card name more than one template, and may a template extend another?
+  Fields from two templates combine easily. The order of sections from two
+  templates has no obvious rule.
+- Does a template need conditions and loops? If it does, are they HQL
+  expressions or Mustache sections?
+- Should the subset include `pattern`? JSON Schema defines it in the regular
+  expression dialect of JavaScript. Python and Rust use other dialects, so the
+  specification would have to name a part of the dialect that all three share.
+- Should the subset include `additionalProperties: false`, so that a template
+  can forbid frontmatter keys that it does not declare? The reserved keys and
+  `template` would have to stay allowed.
+- Which further keywords belong in the subset? `minimum`, `maximum`,
+  `minLength`, `minItems`, and `uniqueItems` are simple to implement three
+  times and are left out only to keep the first version small.
+- Should a template be able to declare a variable that `hmd new` asks for and
+  inserts, but that is not written into the card's frontmatter?
+- Should a directory be able to name the template for the cards in it, so that
+  a card there is checked without setting `template`? The first sketch asked
+  for this.
+- Should a template be able to make a missing section an error?
+- Is a field with `format: hmd-ref` a link? If it is, it appears in the graph, in backlinks,
+  and in the check of a public card that links to a private one.
+- Should a named import be able to bind a template, and should a wikilink be
+  able to link to one?
+- Is the comparison of a heading that contains a placeholder worth its cost?
+  It reports a title that was edited in the heading and not in the frontmatter.
+  It also forces the two to agree.
+- Should a template say anything about the content of a section, such as that
+  it must not be empty?
+- Does HQL read the declared types, so that a query over cards of one template
+  is typed? HQL 0.8.0 has its own type language and does not read a JSON
+  Schema as a type. It writes JSON Schema in one place, for the parameters of
+  a tool. Every keyword of the subset has a counterpart in an HQL structural
+  type, so HQL could translate `fields` into a type. That is a request to the
+  HQL project.
+
+## See also
+
+- [The language specification](../../wiki/hmd-lang-spec.hmd): *Frontmatter*,
+  *Heading anchors*, *Name resolution*, and *Diagnostics*, which this record
+  extends.
+- [The first sketch](../../models/requirements/initial_sketch.hmd), chapter
+  *Templates*, which asked for parameterized text, and its item on templates
+  scoped to a namespace.
+- [HMD-0003](../HMD-0003/index.hmd), superseded, whose section *Templates share
+  the language* expected templates to be HQL expressions.
+- [HMD-0032](../HMD-0032/index.hmd), which defines the tree of sections of a
+  card and targets the same language version.
+- [`TEMPLATE.md`](../TEMPLATE.md), the skeleton that proposals are copied from
+  today.
+
+## Changelog
+
+- 2026-12-06: drafted
+- 2026-12-06: the fields are declared in a pinned subset of JSON Schema, in
+  place of a format of this record's own
